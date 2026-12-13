@@ -550,8 +550,8 @@ function liveCard(){return null;const lb=live&&byId(bhajans,live),lm=lb&&byId(me
 
 const dimg={};
 function dstyle(c){const i=dimg[c.k];return i?"background:linear-gradient(180deg,#0000 35%,"+c.c+"ee 82%),url("+i+") center 18%/cover,"+c.c+";min-height:150px;justify-content:flex-end;text-shadow:0 1px 4px #000a":"background:"+c.c}
-function nityaCard(){return NIT.length?el("button",{class:"card item nit",style:"text-align:center",onclick:()=>go("nitya")},el("img",{class:"nlogo",src:"img/icon-192.png",alt:"EHMCC"}),el("b",{style:"display:block;font-size:21px;margin:4px 0 2px"},L("मंदिर की नित्य स्तुति","Temple Nitya Stuti")),
- el("small",null,L("श्री राम स्तुति · हनुमान चालीसा · हनुमान अष्टक · संपूर्ण सुंदर कांड","Ram Stuti · Hanuman Chalisa · Hanuman Ashtak · Sundar Kand"))):null}
+function nityaCard(){return NIT.length?el("button",{class:"card row item nit",style:"padding:8px 12px;gap:10px",onclick:()=>go("nitya")},el("img",{class:"nlogo",style:"width:40px;height:40px;margin:0",src:"img/icon-192.png",alt:"EHMCC"}),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:17px"},L("मंदिर की नित्य स्तुति","Temple Nitya Stuti")),
+ el("small",{style:"font-size:13px"},L("राम स्तुति · चालीसा · अष्टक · सुंदर कांड","Ram Stuti · Chalisa · Ashtak · Sundar Kand"))),el("span",{style:"font-size:22px"},"›")):null}
 function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c)+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,n+L(" भजन"," bhajans")))}
 function festTile(c){const l=bhajans.filter(b=>b.cat===c.k),n=new Set(l.map(b=>b.memberId)).size;
  return el("button",{class:"cat",style:"background:"+c.c+";min-height:110px",onclick:()=>c.k==="guest"?go("guest"):go("fest",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.n,el("small",null,l.length+L(" भजन · "," bhajans · ")+n+(c.k==="guest"?L(" अतिथि"," guests"):L(" गायक"," singers"))))}
