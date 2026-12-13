@@ -50,7 +50,7 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
  const ov=document.createElement("div");ov.id="intro";ov.setAttribute("role","presentation");
  ov.innerHTML=P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${parseFloat(w)*.6}vw,${parseFloat(w)*3.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d*.5}s">${INST[k]}</div>`).join("")+
   ["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
-  '<div class="ctr"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><h1>EHMCC भजन टीम</h1><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p><p style="margin-top:6px;color:#c2410c">जय श्री राम · जय श्री कृष्ण</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
+  '<div class="ctr"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><h1>EHMCC भजन टीम</h1><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p><p style="margin-top:6px;color:#1f5c3a">जय श्री राम · जय श्री कृष्ण</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
  const go=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),900)};
  ov.addEventListener("click",go);setTimeout(go,rm?1200:3000);
  (document.body||document.documentElement).append(ov)})();
