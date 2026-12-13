@@ -113,6 +113,8 @@ label.pick input{width:20px;height:20px;accent-color:var(--acc)}
 .phead .av{width:72px;height:72px;font-size:30px}.phead b{display:block;font:700 21px/1.25 Hind,sans-serif}.phead small{color:var(--mut);font-size:15px}
 .phead .go{font-size:34px;color:var(--acc);line-height:1}
 .more{border:0;background:none;color:var(--acc);font:700 16px Hind,sans-serif;padding:8px 2px 2px;cursor:pointer}
+.nit{width:100%;text-align:start;border:2px solid #a3410f;background:color-mix(in srgb,#a3410f 8%,var(--card));color:#7a2e08}
+.nno{display:grid;place-items:center;min-width:44px;height:44px;border-radius:50%;background:#a3410f;color:#fff;font:700 20px Hind,sans-serif}
 .today{border:2px solid #0b6e7f;background:color-mix(in srgb,#0b6e7f 7%,var(--card))}
 .sec{display:flex;align-items:center;gap:8px;margin:22px 0 4px}.sec h2{margin:0}
 .sample{font-size:13px;color:var(--mut);text-align:center;margin:4px 0}
@@ -130,6 +132,7 @@ label.pick input{width:20px;height:20px;accent-color:var(--acc)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="nitya.js"></script>
 <script>
 {
 const LINK=location.origin+location.pathname.replace(/index\.html$/,"");
@@ -167,7 +170,10 @@ const ico=(k,t)=>[svgI(IC[k]),t];
 const CATS=[["ganesh","श्री गणेश जी","गणेश जी","#d9531e","श्री"],["krishna","श्री कृष्ण जी","कृष्ण जी","#1d5a9e","कृ"],["ram","श्री राम जी","राम जी","#b86e06","रा"],["hanuman","श्री हनुमान जी","हनुमान जी","#c8321b","ह"],["shiv","श्री शिव जी","शिव जी","#434d92","ॐ"],["mata","माता जी","माता जी","#ad1240","मा"],["saraswati","माँ सरस्वती जी","सरस्वती जी","#7d6512","स"],["general","सामान्य भजन","सामान्य","#6d4b3c","भ"],["janmashtami","जन्माष्टमी उत्सव","जन्माष्टमी","#0b6e7f","कृ",1],["shivratri","महाशिवरात्रि उत्सव","शिवरात्रि","#2c2a6b","ॐ",1],["guest","अतिथि भजन","अतिथि","#4f6b2a","अ",2]].map(([k,n,s,c,g,f],i)=>{const e=[["Shri Ganesh Ji","Ganesh Ji"],["Shri Krishna Ji","Krishna Ji"],["Shri Ram Ji","Ram Ji"],["Shri Hanuman Ji","Hanuman Ji"],["Shri Shiv Ji","Shiv Ji"],["Mata Ji","Mata Ji"],["Maa Saraswati Ji","Saraswati Ji"],["General bhajans","General"],["Janmashtami Utsav","Janmashtami"],["Maha Shivratri Utsav","Shivratri"],["Guest bhajans","Guest"]][i];
  return {k,c,g,f:f||0,em:{ganesh:"🐘",krishna:"🦚",ram:"🏹",hanuman:"🚩",shiv:"🔱",mata:"🦁",saraswati:"🦢",general:"🙏",janmashtami:"🦚",shivratri:"🔱",guest:"🌿"}[k]||"🙏",get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
 const FESTS=CATS.filter(c=>c.f===1),TCATS=CATS.filter(c=>c.f!==2);
-const cat=k=>CATS.find(c=>c.k===k)||CATS[7];
+const cat=k=>k==="nitya"?NCAT:CATS.find(c=>c.k===k)||CATS[7];
+const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#a3410f",g:"ॐ"};
+const NIT=(window.NITYA||[]).map(b=>({...b,cat:"nitya",nitya:1}));
+const findB=id=>byId(bhajans,id)||NIT.find(x=>x.id===id);
 const tag=b=>cat(b.cat).s+" #"+(b.no||"?");
 
 let uid="",admin=false;
@@ -176,11 +182,15 @@ const trMem={};
 const normT=t=>String(t||"").replace(/\r\n?|[\u2028\u2029\u0085\v\f]/g,"\n").replace(/[\u00a0\t]/g," ").split("\n").map(l=>l.replace(/ {2,}/g," ").trim()).join("\n").replace(/\n{3,}/g,"\n\n").trim();
 const cleanTitle=(t,x)=>{let s=normT(t).split("\n")[0]||normT(x).split("\n")[0]||"भजन";s=s.replace(/[।॥|,.\s]+$/,"");return s.length>60?s.slice(0,58)+"…":s};
 const normB=b=>({...b,title:cleanTitle(b.title,b.text),text:normT(b.text)});
-function paintLyr(node,text,k){const vs=normT(text).split(/\n\n+/).filter(Boolean),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
+const SLBL=/^(दोहा|चौपाई|छंद|श्लोक|सोरठा)$/;
+function paintLyr(node,text,k,plain){if(plain)return paintStuti(node,text,k);const vs=normT(text).split(/\n\n+/).filter(Boolean),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
  node.style.setProperty("--k",k||"var(--acc)");
  node.replaceChildren(...vs.map((v,i)=>el("div",{class:"verse"+(i===0?" tek":"")},vs.length>1?el("span",{class:"vl"},i===0?L("मुखड़ा / टेक","Chorus"):L("अंतरा ","Verse ")+i):null,
   ...v.split("\n").map((ln,j)=>{const d=el("div",{class:"ln"+(j===0?" first":"")+(i>0&&mk.has(ln.replace(/[।॥\s]+$/,""))?" rep":"")});
    ln.split(/([।॥|]+)/).forEach(p=>{if(!p)return;d.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});return d}))))}
+function paintStuti(node,text,k){node.style.setProperty("--k",k||"var(--acc)");
+ node.replaceChildren(...normT(text).split(/\n\n+/).filter(Boolean).map(v=>{const ls=v.split("\n");const lb=SLBL.test(ls[0])?ls.shift():"";
+  return el("div",{class:"verse"},lb?el("span",{class:"vl"},lb):null,...ls.map(ln=>{const d=el("div",{class:"ln"});ln.split(/([।॥|]+)/).forEach(p=>{if(!p)return;d.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});return d}))}))}
 try{fs=+localStorage.getItem("ehmccFs")||22}catch(e){}
 const setFs=v=>{fs=Math.max(14,Math.min(64,Math.round(v)));document.documentElement.style.setProperty("--fs",fs+"px");try{localStorage.setItem("ehmccFs",fs)}catch(e){}};
 setFs(fs);
@@ -207,8 +217,8 @@ function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"
  const body=el("div",{class:"rbody"}),pos=el("b",{style:"color:var(--mut);font-size:15px"});
  const apply=()=>ov.style.setProperty("--rfs",Math.round(base*rz)+"px");
  const zoom=f=>{rz=Math.max(.5,Math.min(2.5,rz*f));try{localStorage.setItem("ehmccRz",rz)}catch(e){}apply()};
- const show=(t,x,k,ro)=>{base=fitSize(t,x);apply();const n=el("div",{class:"lyr"+(ro?" ro":"")});paintLyr(n,x,k);body.replaceChildren(el("div",{class:"ttl"},t),n);ov.scrollTo(0,0)};
- const open=i=>{const b=byId(bhajans,list[i]);if(!b)return;idx=i;pos.textContent=(i+1)+" / "+list.length;applyLang();lv();prev.disabled=i<=0;next.disabled=i>=list.length-1};
+ const show=(t,x,k,ro,pl)=>{base=fitSize(t,x);apply();const n=el("div",{class:"lyr"+(ro?" ro":"")});paintLyr(n,x,k,pl);body.replaceChildren(el("div",{class:"ttl"},t),n);ov.scrollTo(0,0)};
+ const open=i=>{const b=findB(list[i]);if(!b)return;idx=i;pos.textContent=(i+1)+" / "+list.length;applyLang();lv();prev.disabled=i<=0;next.disabled=i>=list.length-1};
  const prev=el("button",{class:"btn o",onclick:()=>open(idx-1)},L("← पिछला","← Previous")),next=el("button",{class:"btn",onclick:()=>open(idx+1)},L("अगला भजन →","Next bhajan →"));
  const lbtn=el("button",{class:"btn sm lvb",hidden:""});const curId=()=>list?list[idx]:more;
  const lv=()=>{const id=curId();if(!isTeam()||!id){lbtn.hidden=true;return}lbtn.hidden=false;const on=live===id;lbtn.classList.toggle("on",on);lbtn.textContent=on?L("🔴 LIVE है · बंद करें","🔴 LIVE · stop"):L("🔴 LIVE करें","🔴 Go LIVE");
@@ -216,18 +226,18 @@ function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"
  let rl="hi";try{rl=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!["hi","ro","en"].includes(rl))rl="hi";
  const lch=el("div",{class:"chips",style:"width:100%;justify-content:center;flex-wrap:wrap;margin-top:4px"});
  const drawL=()=>lch.replaceChildren(...[["hi","हिंदी"],["ro","English (ABC)"],["en",L("English अर्थ","Meaning")]].map(([k,t])=>el("button",{class:"chip sm"+(rl===k?" sel":""),onclick:()=>{rl=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}drawL();applyLang()}},t)));
- async function applyLang(){const b=byId(bhajans,curId());if(!b)return;const k=cat(b.cat).c;if(rl==="hi"){show(b.title,b.text,k,false);return}
+ async function applyLang(){const b=findB(curId());if(!b)return;const k=cat(b.cat).c,pl=!!b.nitya;if(rl==="hi"){show(b.title,b.text,k,false,pl);return}
   body.replaceChildren(el("p",{class:"note"},L("भाषा बदल रहे हैं…","Changing language…")));const want=rl,id=b.id;
-  try{const r=await translated(b,want);if(want!==rl||curId()!==id)return;show(r.title,r.text,k,true)}catch(e){if(want!==rl)return;show(b.title,b.text,k,false);body.prepend(el("p",{class:"note"},e.user||L("भाषा नहीं बदल सकी — इंटरनेट देखें।","Could not change language — check internet.")))}}
+  try{const r=await translated(b,want);if(want!==rl||curId()!==id)return;show(r.title,r.text,k,true,pl)}catch(e){if(want!==rl)return;show(b.title,b.text,k,false,pl);body.prepend(el("p",{class:"note"},e.user||L("भाषा नहीं बदल सकी — इंटरनेट देखें।","Could not change language — check internet.")))}}
  let popped=false;const close=()=>{if(!ov.isConnected)return;ov.remove();fb.remove();awake(view.p==="bhajan");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!popped){try{history.back()}catch(e){}}};
  ov._close=()=>{popped=true;close()};const fb=el("button",{class:"btn fback",onclick:()=>close()},L("← वापस","← Back"));
- ov.append(el("div",{class:"rbar"},el("button",{class:"btn rback",onclick:close},L("← वापस","← Back")),el("span",{style:"flex:1;text-align:center;white-space:nowrap"},list&&list.length>1?pos:""),lbtn,more?el("button",{class:"btn o sm",onclick:()=>{const id=list?list[idx]:more;popped=true;close();view={p:"bhajan",id};try{history.replaceState({v:view},"")}catch(e){}render(true);scrollTo(0,0)}},L("✏️ एडिट / शेयर","✏️ Edit / Share")):"",el("button",{class:"btn o sm","aria-label":"अक्षर छोटे",onclick:()=>zoom(.88)},"अ−"),el("button",{class:"btn o sm","aria-label":"अक्षर बड़े",onclick:()=>zoom(1.14)},"अ+")),
+ ov.append(el("div",{class:"rbar"},el("button",{class:"btn rback",onclick:close},L("← वापस","← Back")),el("span",{style:"flex:1;text-align:center;white-space:nowrap"},list&&list.length>1?pos:""),lbtn,more&&!findB(more).nitya?el("button",{class:"btn o sm",onclick:()=>{const id=list?list[idx]:more;popped=true;close();view={p:"bhajan",id};try{history.replaceState({v:view},"")}catch(e){}render(true);scrollTo(0,0)}},L("✏️ एडिट / शेयर","✏️ Edit / Share")):"",el("button",{class:"btn o sm","aria-label":"अक्षर छोटे",onclick:()=>zoom(.88)},"अ−"),el("button",{class:"btn o sm","aria-label":"अक्षर बड़े",onclick:()=>zoom(1.14)},"अ+")),
   pinch(body),list&&list.length>1?el("div",{class:"rnav"},prev,next):"");ov.querySelector(".rbar").append(lch);
  document.querySelectorAll(".reader,.fback").forEach(r=>r.remove());ov.append(fb);document.body.append(ov);ov.tabIndex=-1;ov.focus();ov.onkeydown=e=>{if(e.key==="Escape")close();if(list&&e.key==="ArrowRight"&&idx<list.length-1)open(idx+1);if(list&&e.key==="ArrowLeft"&&idx>0)open(idx-1)};
  try{history.pushState({v:view,rd:1},"")}catch(e){}
  drawL();if(list)open(idx||0);else if(more)applyLang();else{lch.hidden=true;show(t,x,k,ro)}lv();awake(true);if(ui==="en")trNode(ov);
  try{ov.requestFullscreen&&ov.requestFullscreen().catch(()=>{})}catch(e){}}
-function sing(id,list){const b=byId(bhajans,id);if(!b)return;list=(list||[]).filter(x=>byId(bhajans,x));if(!list.includes(id))list=[id];reader(b.title,b.text,cat(b.cat).c,false,list,list.indexOf(id),id)}
+function sing(id,list){const b=findB(id);if(!b)return;if(b.nitya)list=NIT.map(x=>x.id);list=(list||[]).filter(x=>findB(x));if(!list.includes(id))list=[id];reader(b.title,b.text,cat(b.cat).c,false,list,list.indexOf(id),id)}
 const uidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const owns=m=>!!(m&&uid&&(Array.isArray(m.uids)?m.uids.includes(uid):m.uid===uid));
 const mine=m=>owns(m);
@@ -245,11 +255,11 @@ async function remove(col,id){if(db)await db.doc(col+"/"+id).delete();else{if(co
 const LIVE_MS=15*60e3;let mySet=null,liveSeen=false;
 function liveTick(f){const n=liveRaw&&liveAt&&Date.now()-liveAt<LIVE_MS?liveRaw:null;const was=live;if(n!==live||f){live=n;render();const r=document.querySelector(".reader");r&&r._lv&&r._lv();
   if(n&&n!==was&&liveSeen&&n!==mySet)liveToast(n);liveSeen=true}}
-function liveToast(id){const b=byId(bhajans,id);if(!b)return;const m=byId(members,b.memberId);document.querySelectorAll(".ltoast").forEach(x=>x.remove());
+function liveToast(id){const b=findB(id);if(!b)return;const m=byId(members,b.memberId);document.querySelectorAll(".ltoast").forEach(x=>x.remove());
  const t=el("div",{class:"ltoast",role:"alert"},el("span",{class:"dot"},"LIVE"),el("div",{style:"flex:1;min-width:0"},el("b",{class:"uc",style:"display:block"},b.title),el("small",null,(m?m.name+" · ":"")+L("अभी गाया जा रहा है","now being sung"))),
   el("button",{class:"btn sm",style:"background:#fff;color:#b3121f;border-color:#fff",onclick:()=>{t.remove();sing(id,todayIds())}},L("खोलें","Open")),el("button",{class:"btn sm o",style:"color:#fff;border-color:#fff8;background:none","aria-label":"बंद",onclick:()=>t.remove()},"✕"));
  (document.querySelector(".reader")||document.body).append(t);try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}setTimeout(()=>t.remove(),12000)}setInterval(()=>liveTick(false),30e3);
-function liveBar(){const lb=live&&byId(bhajans,live);if(!lb)return null;const lm=byId(members,lb.memberId);
+function liveBar(){const lb=live&&findB(live);if(!lb)return null;const lm=byId(members,lb.memberId);
  return el("button",{class:"lbar",onclick:()=>sing(lb.id,todayIds())},el("span",{class:"dot"},"LIVE"),el("span",{style:"flex:1;min-width:0;text-align:start"},el("b",{class:"uc",style:"display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"},lb.title),el("small",null,(lm?lm.name+" · ":"")+L("अभी गाया जा रहा है","now being sung"))),el("span",{style:"font-size:22px"},"⛶"))}
 async function setLive(id){try{if(db)await db.doc("live/now").set({bhajanId:id||"",at:Date.now()});else{live=id;render(true)}}catch(e){alertBox("यह बदलने की अनुमति नहीं है।")}}
 const todayKey=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
@@ -513,7 +523,7 @@ async function translated(b,l){const key=b.id+l+(b.at||"");if(trMem[key])return 
  if(b.tr&&b.tr[l]&&b.tr.at===b.at)return trMem[key]=b.tr[l];
  let r;try{r={title:(await gt(b.title,"hi","en")).trim()||b.title,text:normT(await gt(b.text,"hi","en"))}}catch(e){throw{user:"English अर्थ अभी नहीं मिल पाया — इंटरनेट देखें, फिर दोबारा दबाएँ।"}}
  if(!r.text)throw{};trMem[key]=r;
- if(db){try{await db.doc("bhajans/"+b.id).set({...strip(b),tr:{...((b.tr&&b.tr.at===b.at)?b.tr:{}),at:b.at,[l]:r}})}catch(e){}}
+ if(db&&!b.nitya){try{await db.doc("bhajans/"+b.id).set({...strip(b),tr:{...((b.tr&&b.tr.at===b.at)?b.tr:{}),at:b.at,[l]:r}})}catch(e){}}
  return r}
 const strip=b=>{const o={...b};delete o.id;return o};
 
@@ -525,6 +535,8 @@ function liveCard(){return null;const lb=live&&byId(bhajans,live),lm=lb&&byId(me
 
 const dimg={};
 function dstyle(c){const i=dimg[c.k];return i?"background:linear-gradient(180deg,#0000 35%,"+c.c+"ee 82%),url("+i+") center 18%/cover,"+c.c+";min-height:150px;justify-content:flex-end;text-shadow:0 1px 4px #000a":"background:"+c.c}
+function nityaCard(){return NIT.length?el("button",{class:"card item nit",onclick:()=>go("nitya")},el("b",{style:"display:block;font-size:20px;margin-bottom:4px"},L("📿 नित्य स्तुति","📿 Nitya Stuti")),
+ el("small",null,L("श्री राम स्तुति · हनुमान चालीसा · हनुमान अष्टक · संपूर्ण सुंदर कांड","Ram Stuti · Hanuman Chalisa · Hanuman Ashtak · Sundar Kand"))):null}
 function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c)+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,n+L(" भजन"," bhajans")))}
 function festTile(c){const l=bhajans.filter(b=>b.cat===c.k),n=new Set(l.map(b=>b.memberId)).size;
  return el("button",{class:"cat",style:"background:"+c.c+";min-height:110px",onclick:()=>c.k==="guest"?go("guest"):go("fest",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.n,el("small",null,l.length+L(" भजन · "," bhajans · ")+n+(c.k==="guest"?L(" अतिथि"," guests"):L(" गायक"," singers"))))}
@@ -573,6 +585,7 @@ const pages={
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
    el("button",{class:"card item today",onclick:()=>go("prog")},el("b",{style:"display:block;font-size:19px;margin-bottom:6px;color:#0b6e7f"},L("🎶 आज के भजन — ","🎶 Today's bhajans — ")+tp.length),
     tSing.length?el("div",{class:"faces"},tSing.map(m=>el("div",null,avatar(m),el("div",{class:"uc"},m.name)))):el("small",{style:"color:var(--mut)"},L("आज क्या गाएँगे? यहाँ दबाकर अपने भजन चुनें","What will you sing today? Tap here to choose your bhajans"))),
+   nityaCard(),
    el("div",{class:"sec"},el("h2",null,L("🙏 भजन गाने वाले सदस्य","🙏 Bhajan singers"))),
    team().length?el("div",{class:"pgrid"},order(team()).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
    me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
@@ -597,13 +610,20 @@ const pages={
    el("div",{class:"card row",style:"background:"+c.c+";color:#fff;border:0"},avatar(m),el("div",null,el("h2",{style:"color:#fff;margin:0"},c.n),el("div",null,m.name+" · "+list.length+L(" भजन"," bhajans")))),
    list.length?list.map(b=>bhajanRow(b,false)):el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    canManage(m)&&addPanel(m,c.k)]},
+ nitya(){const row=b=>el("button",{class:"card row item",style:"width:100%;text-align:start",onclick:()=>sing(b.id)},el("span",{class:"nno"},b.sk?b.id.slice(4):"ॐ"),el("div",{style:"flex:1"},el("b",{style:"display:block;font-size:19px"},b.sk?L(b.sub,b.subE):L(b.title,b.en)),el("small",{style:"color:var(--mut)"},b.sk?L("सुंदर कांड","Sundar Kand"):b.sub)),el("span",{style:"font-size:24px"},"⛶"));
+  return [el("div",{class:"card center",style:"background:#a3410f;color:#fff;border:0"},el("h2",{style:"color:#fff;margin:4px 0"},L("📿 नित्य स्तुति","📿 Nitya Stuti")),el("div",null,L("मंदिर में रोज़ गाई जाने वाली स्तुतियाँ","Prayers sung daily at the Mandir"))),
+   NIT.filter(b=>!b.sk).map(row),
+   el("h3",{style:"margin:18px 0 6px;color:#a3410f"},L("📖 संपूर्ण सुंदर कांड (6 भाग)","📖 Complete Sundar Kand (6 parts)")),
+   el("p",{class:"note",style:"margin:0 0 8px"},L("एक भाग खोलें — नीचे 'अगला' दबाकर पूरा पाठ आगे पढ़ते जाएँ।","Open a part — press 'Next' at the bottom to continue the full path.")),
+   NIT.filter(b=>b.sk).map(row),
+   el("p",{class:"sample",style:"margin-top:14px"},L("🔒 यह पाठ गीता प्रेस के अनुसार मिलाया गया है — इसे कोई बदल नहीं सकता।","🔒 Text checked against the Gita Press edition — no one can change it."))]},
  all(){const box=el("div");let ck=view.cat||"";const q=el("input",{type:"text",placeholder:"भजन, नंबर या गायक खोजें",id:"q","aria-label":"खोजें"});
   const chips=el("div",{class:"chips",style:"flex-wrap:wrap"});const h=el("h2",null);
   const drawChips=()=>chips.replaceChildren(el("button",{class:"chip"+(!ck?" sel":""),onclick:()=>{ck="";view.cat="";try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},"सभी"),...CATS.map(c=>el("button",{class:"chip"+(ck===c.k?" sel":""),style:"--k:"+c.c,onclick:()=>{ck=c.k;view.cat=ck;try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},c.n+" ("+bhajans.filter(b=>cat(b.cat).k===c.k).length+")")));
   const fill=()=>{h.textContent=ck?cat(ck).n:L("सभी भजन","All bhajans");const s=q.value.trim().toLowerCase();const r=bhajans.filter(b=>(!ck||cat(b.cat).k===ck)&&(tag(b)+" "+b.no+" "+b.title+" "+b.text+" "+((byId(members,b.memberId)||{}).name||"")).toLowerCase().includes(s));
    const groups=CATS.map(c=>[c,r.filter(b=>cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0))]).filter(g=>g[1].length);
    box.replaceChildren(...(groups.length?groups.flatMap(([c,l])=>[el("h3",{style:"color:"+c.c},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b))]):[el("p",{class:"note"},"कोई भजन नहीं मिला।")]))};
-  q.oninput=fill;drawChips();fill();return [h,q,chips,box]},
+  q.oninput=fill;drawChips();fill();return [nityaCard(),h,q,chips,box]},
  bhajan(){const b=byId(bhajans,view.id);if(!b)return [el("p",{class:"note"},"यह भजन उपलब्ध नहीं है।")];const m=byId(members,b.memberId),c=cat(b.cat);
   const title=el("div",{class:"ttl"},b.title),lyr=el("div",{class:"lyr"}),msg=el("div",{role:"status"});let cur=b.text;paintLyr(lyr,cur,c.c);
   const body=el("div",{class:"card"},el("div",{class:"center"},el("span",{class:"badge",style:"background:"+c.c},c.n+L(" · भजन क्र. "," · Bhajan no. ")+b.no)),title,lyr);pinch(body);
@@ -684,7 +704,7 @@ const TEAMONLY=["invite"];
 function render(force){if(ui==="en")queueMicrotask(()=>trNode(document.body));
  if(!isTeam()){if(role!=="guest"&&view.p!=="gate")view={p:"gate"};else if(role==="guest"&&(TEAMONLY.includes(view.p)||(view.p==="join"&&!(view.edit&&(byId(members,view.edit)||{}).guest))))view={p:"home"}}
  const p=view.p,key=p+(view.id||"")+(view.cat||"")+(view.edit||"");
- const tab={folder:"home",cat:"home",join:"home",fest:"home",guest:"home",bhajan:"all"}[p]||p;
+ const tab={folder:"home",cat:"home",join:"home",fest:"home",guest:"home",bhajan:"all",nitya:"home"}[p]||p;
  const navs=isTeam()?NAV():role==="guest"?GNAV():[];
  $("#nav").replaceChildren(...navs.map(([k,i,t])=>el("button",{class:tab===k?"sel":"",onclick:()=>go(k)},svgI(IC[i]),t)));
  const meNow=!!myMember()+"|"+!!myMember(true)+"|"+isTeam();if(meNow!==lastMe){lastMe=meNow;force=true}
