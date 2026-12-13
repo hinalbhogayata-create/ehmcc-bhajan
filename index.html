@@ -55,7 +55,7 @@ textarea{line-height:1.7}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .cat{border:0;border-radius:16px;padding:16px 14px;text-align:start;color:#fff;cursor:pointer;font:400 22px/1.2 "Yatra One",Mukta,serif;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .cat small{font:600 14px Mukta,sans-serif;opacity:.9}
-.cat i{position:absolute;right:-8px;bottom:-22px;font:400 74px "Yatra One",serif;opacity:.18;font-style:normal}
+.cat .em{position:absolute;right:8px;top:6px;font-size:40px;line-height:1;font-style:normal;filter:drop-shadow(0 2px 3px #0004)}.cat i{position:absolute;right:-8px;bottom:-22px;font:400 74px "Yatra One",serif;opacity:.18;font-style:normal}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font:600 15px Mukta,sans-serif;cursor:pointer}
 .chip.sm{min-height:36px;font-size:14px;padding:4px 12px}.chip.sel{background:var(--k,var(--acc));border-color:var(--k,var(--acc));color:#fff}
@@ -164,8 +164,8 @@ const IC={
 };
 const ico=(k,t)=>[svgI(IC[k]),t];
 
-const CATS=[["ganesh","गणेश जी","गणेश","#d9531e","श्री"],["krishna","विष्णु / कृष्ण जी","कृष्ण","#1d5a9e","कृ"],["ram","राम जी","राम","#b86e06","रा"],["hanuman","हनुमान जी","हनुमान","#c8321b","ह"],["shiv","शिव जी","शिव","#434d92","ॐ"],["mata","माता जी","माता","#ad1240","मा"],["saraswati","सरस्वती जी","सरस्वती","#7d6512","स"],["general","सामान्य भजन","सामान्य","#6d4b3c","भ"],["janmashtami","जन्माष्टमी उत्सव","जन्माष्टमी","#0b6e7f","कृ",1],["shivratri","महाशिवरात्रि उत्सव","शिवरात्रि","#2c2a6b","ॐ",1],["guest","अतिथि भजन","अतिथि","#4f6b2a","अ",2]].map(([k,n,s,c,g,f],i)=>{const e=[["Ganesh Ji","Ganesh"],["Vishnu / Krishna Ji","Krishna"],["Ram Ji","Ram"],["Hanuman Ji","Hanuman"],["Shiv Ji","Shiv"],["Mata Ji","Mata"],["Saraswati Ji","Saraswati"],["General bhajans","General"],["Janmashtami Utsav","Janmashtami"],["Maha Shivratri Utsav","Shivratri"],["Guest bhajans","Guest"]][i];
- return {k,c,g,f:f||0,get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
+const CATS=[["ganesh","श्री गणेश जी","गणेश जी","#d9531e","श्री"],["krishna","श्री कृष्ण जी","कृष्ण जी","#1d5a9e","कृ"],["ram","श्री राम जी","राम जी","#b86e06","रा"],["hanuman","श्री हनुमान जी","हनुमान जी","#c8321b","ह"],["shiv","श्री शिव जी","शिव जी","#434d92","ॐ"],["mata","माता जी","माता जी","#ad1240","मा"],["saraswati","माँ सरस्वती जी","सरस्वती जी","#7d6512","स"],["general","सामान्य भजन","सामान्य","#6d4b3c","भ"],["janmashtami","जन्माष्टमी उत्सव","जन्माष्टमी","#0b6e7f","कृ",1],["shivratri","महाशिवरात्रि उत्सव","शिवरात्रि","#2c2a6b","ॐ",1],["guest","अतिथि भजन","अतिथि","#4f6b2a","अ",2]].map(([k,n,s,c,g,f],i)=>{const e=[["Shri Ganesh Ji","Ganesh Ji"],["Shri Krishna Ji","Krishna Ji"],["Shri Ram Ji","Ram Ji"],["Shri Hanuman Ji","Hanuman Ji"],["Shri Shiv Ji","Shiv Ji"],["Mata Ji","Mata Ji"],["Maa Saraswati Ji","Saraswati Ji"],["General bhajans","General"],["Janmashtami Utsav","Janmashtami"],["Maha Shivratri Utsav","Shivratri"],["Guest bhajans","Guest"]][i];
+ return {k,c,g,f:f||0,em:{ganesh:"🐘",krishna:"🦚",ram:"🏹",hanuman:"🚩",shiv:"🔱",mata:"🦁",saraswati:"🦢",general:"🙏",janmashtami:"🦚",shivratri:"🔱",guest:"🌿"}[k]||"🙏",get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
 const FESTS=CATS.filter(c=>c.f===1),TCATS=CATS.filter(c=>c.f!==2);
 const cat=k=>CATS.find(c=>c.k===k)||CATS[7];
 const tag=b=>cat(b.cat).s+" #"+(b.no||"?");
@@ -405,7 +405,7 @@ function detectCat(t,x){const norm=s=>String(s||"").normalize("NFC").replace(/�
  sc.ram-=Math.min(sc.ram,(sc.hanuman>0?sc.hanuman*.6:0));
  let best="general",bv=0;for(const k in sc)if(sc[k]>bv){bv=sc[k];best=k}return best}
 function catPicker(cur,onPick){const w=el("div",{class:"chips",role:"radiogroup","aria-label":"भजन किसका है"});
- const draw=()=>w.replaceChildren(...TCATS.map(c=>el("button",{class:"chip"+(c.k===cur?" sel":""),style:"--k:"+c.c,role:"radio","aria-checked":String(c.k===cur),onclick:()=>{cur=c.k;onPick(cur);draw()}},c.n)));draw();return w}
+ const draw=()=>w.replaceChildren(...TCATS.map(c=>el("button",{class:"chip"+(c.k===cur?" sel":""),style:"--k:"+c.c,role:"radio","aria-checked":String(c.k===cur),onclick:()=>{cur=c.k;onPick(cur);draw()}},c.em+" "+c.s)));draw();return w}
 
 function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
  const box=el("div",{class:"card"});let mode="sing",ck=startCat||"krishna";
@@ -466,7 +466,7 @@ function progText(){return "🙏 "+L("आज के भजन","Today's bhajans"
 function liveCard(){return null;const lb=live&&byId(bhajans,live),lm=lb&&byId(members,lb.memberId);if(!lb)return null;
  return el("button",{class:"card row live item",onclick:()=>sing(lb.id,todayIds())},avatar(lm),el("div",{style:"flex:1"},el("small",null,"अभी गाया जा रहा है"),el("b",null,(lm?lm.name+" — ":"")+tag(lb)),el("div",null,lb.title)),noBox(lb))}
 
-function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat",style:"background:"+c.c+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,n+L(" भजन"," bhajans")))}
+function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat",style:"background:"+c.c+";padding-top:52px"+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("span",{class:"em","aria-hidden":"true"},c.em),c.s,el("small",null,n+L(" भजन"," bhajans")))}
 function festTile(c){const l=bhajans.filter(b=>b.cat===c.k),n=new Set(l.map(b=>b.memberId)).size;
  return el("button",{class:"cat",style:"background:"+c.c+";min-height:110px",onclick:()=>c.k==="guest"?go("guest"):go("fest",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.n,el("small",null,l.length+L(" भजन · "," bhajans · ")+n+(c.k==="guest"?L(" अतिथि"," guests"):L(" गायक"," singers"))))}
 function qrBox(url){const qr=el("div",{class:"qr"});if(window.qrcode&&url.startsWith("https")){const q=qrcode(0,"M");q.addData(url);q.make();qr.innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true})}else qr.textContent="QR कोड लोड नहीं हुआ";return qr}
@@ -527,23 +527,23 @@ const pages={
   return [el("div",{class:"card center"},(()=>{const a=avatar(m);a.style.cssText+=";width:80px;height:80px;font-size:34px";return a})(),el("h2",{class:"uc",style:"margin:4px 0 0"},m.name),el("p",{style:"margin:2px 0 6px;color:var(--mut)"},list.length+L(" भजन"," bhajans")),
     canManage(m)?el("button",{class:"btn o sm",onclick:()=>go("join",{edit:m.id})},"नाम / फ़ोटो बदलें"):el("p",{class:"sample"},L("🔒 आप पढ़ और शेयर कर सकते हैं, बदल नहीं सकते","🔒 You can read and share, but not change"))),
    groups.length?[el("h3",{style:"margin:16px 0 8px"},L("📁 देवता के हिसाब से फ़ोल्डर","📁 Folders by deity")),
-    el("div",{class:"cgrid"},groups.map(([c,l])=>el("button",{class:"cat",style:"background:"+c.c,onclick:()=>go("cat",{id:m.id,cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",{style:"font-size:17px;font-weight:800"},l.length+L(" भजन"," bhajans")))))]:el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
+    el("div",{class:"cgrid"},groups.map(([c,l])=>el("button",{class:"cat",style:"background:"+c.c+";padding-top:52px",onclick:()=>go("cat",{id:m.id,cat:c.k})},el("span",{class:"em","aria-hidden":"true"},c.em),c.s,el("small",{style:"font-size:17px;font-weight:800"},l.length+L(" भजन"," bhajans")))))]:el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    owns(m)&&isTeam()&&!m.guest&&(view.pick?tickList(m,()=>go("prog")):el("button",{class:"btn",style:"width:100%;background:#2e7d32;border-color:#2e7d32",onclick:()=>{view={...view,pick:1};render(true)}},L("✅ आज के भजन चुनें","✅ Choose today's bhajans"))),
    canManage(m)&&el("details",{class:"card",style:"border:2px solid var(--acc)",...(view.add||!list.length?{open:""}:{})},el("summary",{style:"cursor:pointer;font:700 19px Mukta,sans-serif;color:var(--acc)"},L("+ नया भजन जोड़ें","+ Add a new bhajan")),addPanel(m)),
-   groups.length&&el("details",{class:"card",style:"margin-top:12px"},el("summary",{style:"cursor:pointer;font-weight:700"},L("सभी "+list.length+" भजन एक साथ देखें","See all "+list.length+" bhajans together")),groups.map(([c,l])=>[el("h3",{style:"color:"+c.c+";margin-top:14px"},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b,false))])),
+   groups.length&&el("details",{class:"card",style:"margin-top:12px"},el("summary",{style:"cursor:pointer;font-weight:700"},L("सभी "+list.length+" भजन एक साथ देखें","See all "+list.length+" bhajans together")),groups.map(([c,l])=>[el("h3",{style:"color:"+c.c+";margin-top:14px"},c.em+" "+c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b,false))])),
    delCard(m)]},
  cat(){const m=byId(members,view.id),c=cat(view.cat);if(!m)return [el("p",{class:"note"},"खुल रहा है…")];
   const list=bhajans.filter(b=>b.memberId===m.id&&cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0));
   return [
-   el("div",{class:"card row",style:"background:"+c.c+";color:#fff;border:0"},avatar(m),el("div",null,el("h2",{style:"color:#fff;margin:0"},c.n),el("div",null,m.name+" · "+list.length+L(" भजन"," bhajans")))),
+   el("div",{class:"card row",style:"background:"+c.c+";color:#fff;border:0"},avatar(m),el("div",null,el("h2",{style:"color:#fff;margin:0"},c.em+" "+c.n),el("div",null,m.name+" · "+list.length+L(" भजन"," bhajans")))),
    list.length?list.map(b=>bhajanRow(b,false)):el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    canManage(m)&&addPanel(m,c.k)]},
  all(){const box=el("div");let ck=view.cat||"";const q=el("input",{type:"text",placeholder:"भजन, नंबर या गायक खोजें",id:"q","aria-label":"खोजें"});
   const chips=el("div",{class:"chips",style:"flex-wrap:wrap"});const h=el("h2",null);
-  const drawChips=()=>chips.replaceChildren(el("button",{class:"chip"+(!ck?" sel":""),onclick:()=>{ck="";view.cat="";try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},"सभी"),...CATS.map(c=>el("button",{class:"chip"+(ck===c.k?" sel":""),style:"--k:"+c.c,onclick:()=>{ck=c.k;view.cat=ck;try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},c.n+" ("+bhajans.filter(b=>cat(b.cat).k===c.k).length+")")));
-  const fill=()=>{h.textContent=ck?"📁 "+cat(ck).n:L("सभी भजन","All bhajans");const s=q.value.trim().toLowerCase();const r=bhajans.filter(b=>(!ck||cat(b.cat).k===ck)&&(tag(b)+" "+b.no+" "+b.title+" "+b.text+" "+((byId(members,b.memberId)||{}).name||"")).toLowerCase().includes(s));
+  const drawChips=()=>chips.replaceChildren(el("button",{class:"chip"+(!ck?" sel":""),onclick:()=>{ck="";view.cat="";try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},"सभी"),...CATS.map(c=>el("button",{class:"chip"+(ck===c.k?" sel":""),style:"--k:"+c.c,onclick:()=>{ck=c.k;view.cat=ck;try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},c.em+" "+c.n+" ("+bhajans.filter(b=>cat(b.cat).k===c.k).length+")")));
+  const fill=()=>{h.textContent=ck?cat(ck).em+" "+cat(ck).n:L("सभी भजन","All bhajans");const s=q.value.trim().toLowerCase();const r=bhajans.filter(b=>(!ck||cat(b.cat).k===ck)&&(tag(b)+" "+b.no+" "+b.title+" "+b.text+" "+((byId(members,b.memberId)||{}).name||"")).toLowerCase().includes(s));
    const groups=CATS.map(c=>[c,r.filter(b=>cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0))]).filter(g=>g[1].length);
-   box.replaceChildren(...(groups.length?groups.flatMap(([c,l])=>[el("h3",{style:"color:"+c.c},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b))]):[el("p",{class:"note"},"कोई भजन नहीं मिला।")]))};
+   box.replaceChildren(...(groups.length?groups.flatMap(([c,l])=>[el("h3",{style:"color:"+c.c},c.em+" "+c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b))]):[el("p",{class:"note"},"कोई भजन नहीं मिला।")]))};
   q.oninput=fill;drawChips();fill();return [h,q,chips,box]},
  bhajan(){const b=byId(bhajans,view.id);if(!b)return [el("p",{class:"note"},"यह भजन उपलब्ध नहीं है।")];const m=byId(members,b.memberId),c=cat(b.cat);
   const title=el("div",{class:"ttl"},b.title),lyr=el("div",{class:"lyr"}),msg=el("div",{role:"status"});let cur=b.text;paintLyr(lyr,cur,c.c);
