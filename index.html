@@ -259,7 +259,18 @@ async function remove(col,id){if(db)await db.doc(col+"/"+id).delete();else{if(co
 const LIVE_MS=15*60e3;let mySet=null,liveSeen=false;
 function liveTick(f){const n=liveRaw&&liveAt&&Date.now()-liveAt<LIVE_MS?liveRaw:null;const was=live;if(n!==live||f){live=n;render();const r=document.querySelector(".reader");r&&r._lv&&r._lv();
   if(n&&n!==was&&liveSeen&&n!==mySet)liveToast(n);liveSeen=true}}
-function liveToast(id){const b=findB(id);if(!b)return;const m=byId(members,b.memberId);document.querySelectorAll(".ltoast").forEach(x=>x.remove());
+// LIVE alert: temple-bell chime (made in the browser, no file) + phone notification when the app is in the background
+let actx=null;const unlockA=()=>{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state!=="running")actx.resume()}catch(e){}};
+addEventListener("pointerdown",unlockA,{passive:true});
+const alertOn=()=>{try{return localStorage.getItem("ehmccAlert")!=="0"}catch(e){return true}};
+const canNote=()=>"Notification" in window&&"serviceWorker" in navigator;
+function chime(){unlockA();if(!actx)return;const t=actx.currentTime+.05;[[659,0],[880,.35],[1319,.7],[880,1.3],[1319,1.65]].forEach(([f,d])=>[[1,.32],[2.76,.08],[5.4,.03]].forEach(([h,v])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=f*h;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d+1.6);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+1.7)}))}
+function liveAlert(b,m){if(!alertOn())return;chime();
+ if(canNote()&&Notification.permission==="granted"&&document.visibilityState!=="visible")navigator.serviceWorker.ready.then(r=>r.showNotification(L("🔴 LIVE भजन चल रहा है","🔴 LIVE bhajan now"),{body:b.title+(m?" — "+m.name:""),tag:"ehmcc-live",renotify:true,vibrate:[200,100,200,100,200],icon:"img/icon-192.png",badge:"img/favicon.png",data:{id:b.id}})).catch(()=>{})}
+function alertCard(){const on=alertOn(),need=on&&canNote()&&Notification.permission==="default";
+ return el("div",{class:"card row",style:"padding:10px 12px"},el("span",{style:"font-size:26px"},on?"🔔":"🔕"),el("div",{style:"flex:1"},el("b",{style:"display:block"},L("LIVE भजन की घंटी","LIVE bhajan bell")),el("small",{style:"color:var(--mut)"},on?(need?L("फ़ोन की सूचना के लिए 'चालू करें' दबाएँ","Press 'Turn on' for phone alerts"):L("चालू है — कोई LIVE करेगा तो घंटी बजेगी","On — a bell rings when someone goes LIVE")):L("बंद है","Off"))),
+  el("button",{class:"btn sm"+(on&&!need?" o":""),style:"margin:0",onclick:async()=>{unlockA();if(on&&!need){try{localStorage.setItem("ehmccAlert","0")}catch(e){}}else{try{localStorage.setItem("ehmccAlert","1")}catch(e){}chime();if(canNote()&&Notification.permission==="default"){try{await Notification.requestPermission()}catch(e){}}}render(true)}},on&&!need?L("बंद करें","Turn off"):L("चालू करें","Turn on")))}
+function liveToast(id){const b=findB(id);if(!b)return;const m=byId(members,b.memberId);liveAlert(b,m);document.querySelectorAll(".ltoast").forEach(x=>x.remove());
  const t=el("div",{class:"ltoast",role:"alert"},el("span",{class:"dot"},"LIVE"),el("div",{style:"flex:1;min-width:0"},el("b",{class:"uc",style:"display:block"},b.title),el("small",null,(m?m.name+" · ":"")+L("अभी गाया जा रहा है","now being sung"))),
   el("button",{class:"btn sm",style:"background:#fff;color:#b3121f;border-color:#fff",onclick:()=>{t.remove();sing(id,todayIds())}},L("खोलें","Open")),el("button",{class:"btn sm o",style:"color:#fff;border-color:#fff8;background:none","aria-label":"बंद",onclick:()=>t.remove()},"✕"));
  (document.querySelector(".reader")||document.body).append(t);try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}setTimeout(()=>t.remove(),12000)}setInterval(()=>liveTick(false),30e3);
@@ -589,7 +600,7 @@ const pages={
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
    el("button",{class:"card item today",onclick:()=>go("prog")},el("b",{style:"display:block;font-size:19px;margin-bottom:6px;color:light-dark(#0b6e7f,#7fd6e3)"},L("🎶 आज के भजन — ","🎶 Today's bhajans — ")+tp.length),
     tSing.length?el("div",{class:"faces"},tSing.map(m=>el("div",null,avatar(m),el("div",{class:"uc"},m.name)))):el("small",{style:"color:var(--mut)"},L("आज क्या गाएँगे? यहाँ दबाकर अपने भजन चुनें","What will you sing today? Tap here to choose your bhajans"))),
-   nityaCard(),
+   nityaCard(),alertCard(),
    el("div",{class:"sec"},el("h2",null,L("🙏 भजन गाने वाले सदस्य","🙏 Bhajan singers"))),
    team().length?el("div",{class:"pgrid"},order(team()).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
    me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
