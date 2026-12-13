@@ -1,5 +1,5 @@
 // EHMCC भजन टीम — सरल service worker: ऐप को होम स्क्रीन पर लगाने और धीमे नेटवर्क में खोलने के लिए
-const C="ehmcc-v19",SHELL=["./","index.html","firebase-config.js","nitya.js","app.webmanifest","img/banner.jpg","img/icon-192.png"];
+const C="ehmcc-v20",SHELL=["./","index.html","firebase-config.js","nitya.js","intro.js","img/icon-512.png","app.webmanifest","img/banner.jpg","img/icon-192.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
