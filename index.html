@@ -22,7 +22,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg) linear-gradient(180deg,light-dark(#fff1de,#22100c),light-dark(#fffaf3,#170b0a) 420px) no-repeat;color:var(--ink);font:17px/1.55 Hind,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
-header.top{background:linear-gradient(90deg,#5b0f1f,#8e1b2a 45%,#c2410c)!important;position:sticky;top:0;z-index:6;padding-top:max(8px,env(safe-area-inset-top))!important;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:56px;background:#4a0d17;color:#fff;font:700 19px/1.2 Hind,sans-serif;--claude-color:#fff;--claude-background:rgba(255,255,255,.14);--claude-font-family:Hind,sans-serif}
+header.top{background:linear-gradient(90deg,#5b0f1f,#8e1b2a 45%,#c2410c)!important;position:sticky;top:0;z-index:6;padding-top:calc(env(safe-area-inset-top) + 14px)!important;padding-bottom:10px!important;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:56px;background:#4a0d17;color:#fff;font:700 19px/1.2 Hind,sans-serif;--claude-color:#fff;--claude-background:rgba(255,255,255,.14);--claude-font-family:Hind,sans-serif}
 header.top b{flex:1}
 #logo{width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none;background:#fff3e0;display:flex;align-items:center;justify-content:center}#logo img,#logo svg{width:100%;height:100%;object-fit:cover}
 .hs li{margin:4px 0}
@@ -116,6 +116,7 @@ label.pick input{width:20px;height:20px;accent-color:var(--acc)}
 .phead .go{font-size:34px;color:var(--acc);line-height:1}
 .more{border:0;background:none;color:var(--acc);font:700 16px Hind,sans-serif;padding:8px 2px 2px;cursor:pointer}
 .nit{width:100%;text-align:start;border:2px solid #a3410f;background:color-mix(in srgb,#a3410f 8%,var(--card));color:light-dark(#7a2e08,#ffc58f)}
+.nlogo{display:block;margin:0 auto;width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #f6b93b}
 .nno{display:grid;place-items:center;min-width:44px;height:44px;border-radius:50%;background:#a3410f;color:#fff;font:700 20px Hind,sans-serif}
 .today{border:2px solid #0b6e7f;background:color-mix(in srgb,#0b6e7f 7%,var(--card))}
 .sec{display:flex;align-items:center;gap:8px;margin:22px 0 4px}.sec h2{margin:0}
@@ -538,7 +539,7 @@ function liveCard(){return null;const lb=live&&byId(bhajans,live),lm=lb&&byId(me
 
 const dimg={};
 function dstyle(c){const i=dimg[c.k];return i?"background:linear-gradient(180deg,#0000 35%,"+c.c+"ee 82%),url("+i+") center 18%/cover,"+c.c+";min-height:150px;justify-content:flex-end;text-shadow:0 1px 4px #000a":"background:"+c.c}
-function nityaCard(){return NIT.length?el("button",{class:"card item nit",onclick:()=>go("nitya")},el("b",{style:"display:block;font-size:20px;margin-bottom:4px"},L("📿 नित्य स्तुति","📿 Nitya Stuti")),
+function nityaCard(){return NIT.length?el("button",{class:"card item nit",style:"text-align:center",onclick:()=>go("nitya")},el("img",{class:"nlogo",src:"img/icon-192.png",alt:"EHMCC"}),el("b",{style:"display:block;font-size:21px;margin:4px 0 2px"},L("मंदिर की नित्य स्तुति","Temple Nitya Stuti")),
  el("small",null,L("श्री राम स्तुति · हनुमान चालीसा · हनुमान अष्टक · संपूर्ण सुंदर कांड","Ram Stuti · Hanuman Chalisa · Hanuman Ashtak · Sundar Kand"))):null}
 function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c)+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,n+L(" भजन"," bhajans")))}
 function festTile(c){const l=bhajans.filter(b=>b.cat===c.k),n=new Set(l.map(b=>b.memberId)).size;
@@ -614,7 +615,7 @@ const pages={
    list.length?list.map(b=>bhajanRow(b,false)):el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    canManage(m)&&addPanel(m,c.k)]},
  nitya(){const row=b=>el("button",{class:"card row item",style:"width:100%;text-align:start",onclick:()=>sing(b.id)},el("span",{class:"nno"},b.sk?b.id.slice(4):"ॐ"),el("div",{style:"flex:1"},el("b",{style:"display:block;font-size:19px"},b.sk?L(b.sub,b.subE):L(b.title,b.en)),el("small",{style:"color:var(--mut)"},b.sk?L("सुंदर कांड","Sundar Kand"):b.sub)),el("span",{style:"font-size:24px"},"⛶"));
-  return [el("div",{class:"card center",style:"background:#a3410f;color:#fff;border:0"},el("h2",{style:"color:#fff;margin:4px 0"},L("📿 नित्य स्तुति","📿 Nitya Stuti")),el("div",null,L("मंदिर में रोज़ गाई जाने वाली स्तुतियाँ","Prayers sung daily at the Mandir"))),
+  return [el("div",{class:"card center",style:"background:#a3410f;color:#fff;border:0"},el("img",{class:"nlogo",src:"img/icon-192.png",alt:"EHMCC"}),el("h2",{style:"color:#fff;margin:6px 0 2px"},L("मंदिर की नित्य स्तुति","Temple Nitya Stuti")),el("div",null,L("मंदिर में रोज़ गाई जाने वाली स्तुतियाँ","Prayers sung daily at the Mandir"))),
    NIT.map(row),
    el("p",{class:"sample",style:"margin-top:14px"},L("🔒 यह पाठ गीता प्रेस के अनुसार मिलाया गया है — इसे कोई बदल नहीं सकता।","🔒 Text checked against the Gita Press edition — no one can change it."))]},
  all(){const box=el("div");let ck=view.cat||"";const q=el("input",{type:"text",placeholder:"भजन, नंबर या गायक खोजें",id:"q","aria-label":"खोजें"});
