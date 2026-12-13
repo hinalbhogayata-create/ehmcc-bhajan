@@ -41,7 +41,7 @@ const CATS=[["ganesh","श्री गणेश जी","गणेश जी","
  return {k,c,g,f:f||0,em:{ganesh:"🐘",krishna:"🦚",ram:"🏹",hanuman:"🚩",shiv:"🔱",mata:"🦁",saraswati:"🦢",general:"🙏",janmashtami:"🦚",shivratri:"🔱",guest:"🌿"}[k]||"🙏",get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
 const FESTS=CATS.filter(c=>c.f===1),TCATS=CATS.filter(c=>c.f!==2);
 const cat=k=>k==="nitya"?NCAT:CATS.find(c=>c.k===k)||CATS[7];
-const APPV="31";
+const APPV="32";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -466,10 +466,10 @@ const pages={
   const order=l=>[...l].sort((a,b)=>(owns(b)-owns(a))||(bhajans.filter(x=>x.memberId===b.id).length-bhajans.filter(x=>x.memberId===a.id).length));
   const tSing=[...new Set(tp.map(id=>(byId(bhajans,id)||{}).memberId))].map(id=>byId(members,id)).filter(Boolean);
   return [liveCard(),
-   me&&isTeam()&&el("button",{class:"card row item",style:"width:100%;border:2px solid var(--acc)",onclick:()=>go("folder",{id:me.id})},avatar(me),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:20px"},svgI(IC.folder),L(" मेरे भजन"," My bhajans")),el("small",null,L("देवता के हिसाब से फ़ोल्डर — ","Folders by deity — ")+bhajans.filter(b=>b.memberId===me.id).length+L(" भजन"," bhajans"))),el("span",{style:"font-size:26px"},"›")),
+   me&&isTeam()&&el("button",{class:"card row item mine",style:"width:100%;border:2px solid var(--acc)",onclick:()=>go("folder",{id:me.id})},avatar(me),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:17px"},svgI(IC.folder),L(" मेरे भजन"," My bhajans")),el("small",null,L("देवता के हिसाब से फ़ोल्डर — ","Folders by deity — ")+bhajans.filter(b=>b.memberId===me.id).length+L(" भजन"," bhajans"))),el("span",{style:"font-size:26px"},"›")),
    isTeam()?(me?el("button",{class:"btn big1",onclick:()=>go("folder",{id:me.id,add:1})},L("+ मेरा नया भजन जोड़ें","+ Add my new bhajan")):el("button",{class:"btn big1",onclick:()=>go("join")},L("+ अपनी प्रोफ़ाइल बनाएँ","+ Create your profile")))
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
-   el("button",{class:"card item today",onclick:()=>go("prog")},el("b",{style:"display:block;font-size:19px;margin-bottom:6px;color:var(--grn)"},svgI(IC.music),L(" आज के भजन — "," Today's bhajans — ")+tp.length),
+   el("button",{class:"card item today",onclick:()=>go("prog")},el("b",{style:"display:block;font-size:16px;margin-bottom:4px;color:var(--grn)"},svgI(IC.music),L(" आज के भजन — "," Today's bhajans — ")+tp.length),
     tSing.length?el("div",{class:"faces"},tSing.map(m=>el("div",null,avatar(m),el("div",{class:"uc"},m.name)))):el("small",{style:"color:var(--mut)"},L("आज क्या गाएँगे? यहाँ दबाकर अपने भजन चुनें","What will you sing today? Tap here to choose your bhajans"))),
    nityaCard(),alertCard(),
    el("div",{class:"sec"},el("h2",null,svgI(IC.users),L("भजन गाने वाले सदस्य","Bhajan singers"))),
@@ -485,7 +485,7 @@ const pages={
   return [el("div",{class:"card center"},(()=>{const a=avatar(m);a.classList.add("bigav");if(a.tagName==="IMG")a.onclick=()=>{const z=el("div",{class:"zoomp",onclick:()=>z.remove()},el("img",{src:m.photo,alt:m.name}),el("b",null,m.name));document.body.append(z)};return a})(),el("h2",{class:"uc",style:"margin:4px 0 0"},m.name),el("p",{style:"margin:2px 0 6px;color:var(--mut)"},list.length+L(" भजन"," bhajans")),
     canManage(m)?el("button",{class:"btn o sm",onclick:()=>go("join",{edit:m.id})},"नाम / फ़ोटो बदलें"):el("p",{class:"sample"},L("आप पढ़ और शेयर कर सकते हैं, बदल नहीं सकते","You can read and share, but not change"))),
    groups.length?[el("h3",{style:"margin:16px 0 8px"},L("देवता के हिसाब से फ़ोल्डर","Folders by deity")),
-    el("div",{class:"cgrid"},groups.map(([c,l])=>el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c),onclick:()=>go("cat",{id:m.id,cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",{style:"font-size:17px;font-weight:800"},l.length+L(" भजन"," bhajans")))))]:el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
+    el("div",{class:"cgrid"},groups.map(([c,l])=>el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c),onclick:()=>go("cat",{id:m.id,cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",{style:"font-size:13px;font-weight:700"},l.length+L(" भजन"," bhajans")))))]:el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    owns(m)&&isTeam()&&!m.guest&&(view.pick?tickList(m,()=>go("prog")):el("button",{class:"btn",style:"width:100%;background:#2e7d32;border-color:#2e7d32",onclick:()=>{view={...view,pick:1};render(true)}},L("आज के भजन चुनें","Choose today's bhajans"))),
    canManage(m)&&el("details",{class:"card",style:"border:2px solid var(--acc)",...(view.add||!list.length?{open:""}:{})},el("summary",{style:"cursor:pointer;font:700 19px Hind,sans-serif;color:var(--acc)"},L("+ नया भजन जोड़ें","+ Add a new bhajan")),addPanel(m)),
    groups.length&&el("details",{class:"card",style:"margin-top:12px"},el("summary",{style:"cursor:pointer;font-weight:700"},L("सभी "+list.length+" भजन एक साथ देखें","See all "+list.length+" bhajans together")),groups.map(([c,l])=>[el("h3",{style:"color:"+c.c+";margin-top:14px"},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b,false))])),
