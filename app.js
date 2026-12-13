@@ -41,7 +41,7 @@ const CATS=[["ganesh","श्री गणेश जी","गणेश जी","
  return {k,c,g,f:f||0,em:{ganesh:"🐘",krishna:"🦚",ram:"🏹",hanuman:"🚩",shiv:"🔱",mata:"🦁",saraswati:"🦢",general:"🙏",janmashtami:"🦚",shivratri:"🔱",guest:"🌿"}[k]||"🙏",get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
 const FESTS=CATS.filter(c=>c.f===1),TCATS=CATS.filter(c=>c.f!==2);
 const cat=k=>k==="nitya"?NCAT:CATS.find(c=>c.k===k)||CATS[7];
-const APPV="33";
+const APPV="34";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -138,7 +138,7 @@ function liveAlert(b,m){if(!alertOn())return;chime();
  if(canNote()&&Notification.permission==="granted"&&document.visibilityState!=="visible")navigator.serviceWorker.ready.then(r=>r.showNotification(L("LIVE भजन चल रहा है","LIVE bhajan now"),{body:b.title+(m?" — "+m.name:""),tag:"ehmcc-live",renotify:true,vibrate:[200,100,200,100,200],icon:"img/icon-192.png",badge:"img/favicon.png",data:{id:b.id}})).catch(()=>{})}
 function alertCard(){const on=alertOn(),need=on&&canNote()&&Notification.permission==="default";
  const tg=async()=>{unlockA();if(need){try{await Notification.requestPermission()}catch(e){}}else{try{localStorage.setItem("ehmccAlert",on?"0":"1")}catch(e){}if(!on)chime()}render(true)};
- return el("div",{class:"bellrow"},svgI(IC.bell),el("span",{style:"flex:1"},L("LIVE भजन की घंटी","LIVE bhajan bell")),
+ return pill("bellrow",svgI(IC.bell),L("LIVE भजन की घंटी","LIVE bhajan bell"),L("कोई भजन LIVE करे तो आपके फ़ोन पर घंटी बजेगी","Rings on your phone when someone goes LIVE"),null,
   el("button",{class:"bellt"+(on?" on":""),"aria-label":on?L("घंटी बंद करें","Turn bell off"):L("घंटी चालू करें","Turn bell on"),onclick:tg},svgI(on?IC.bell:IC.bellx),el("span",null,need?L("अनुमति दें","Allow"):on?L("चालू","On"):L("बंद","Off"))))}
 function liveToast(id){const b=findB(id);if(!b)return;const m=byId(members,b.memberId);liveAlert(b,m);document.querySelectorAll(".ltoast").forEach(x=>x.remove());
  const t=el("div",{class:"ltoast",role:"alert"},el("span",{class:"dot"},"LIVE"),el("div",{style:"flex:1;min-width:0"},el("b",{class:"uc",style:"display:block"},b.title),el("small",null,(m?m.name+" · ":"")+L("अभी गाया जा रहा है","now being sung"))),
@@ -421,7 +421,9 @@ function liveCard(){return null;const lb=live&&byId(bhajans,live),lm=lb&&byId(me
 
 const dimg={};
 function dstyle(c){const i=dimg[c.k];return i?"background:linear-gradient(180deg,#0000 35%,"+c.c+"ee 82%),url("+i+") center 18%/cover,"+c.c+";min-height:150px;justify-content:flex-end;text-shadow:0 1px 4px #000a":"background:"+c.c}
-function nityaCard(){return true?el("button",{class:"card row item nit",style:"padding:8px 12px;gap:10px",onclick:()=>go("nitya")},el("img",{class:"nlogo",style:"width:40px;height:40px;margin:0",src:"img/logo-256.jpg",alt:"EHMCC"}),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:17px"},L("मंदिर की नित्य स्तुति","Temple Nitya Stuti")),
+function pill(cls,icon,title,sub,onclick,right){return el(onclick?"button":"div",{class:"pill "+(cls||""),onclick},icon,el("span",{class:"pt"},el("b",null,title),sub?el("small",null,sub):null),right===undefined?el("span",{class:"pr"},"›"):right)}
+function nityaCard(){return pill("nit",el("img",{class:"pimg",src:"img/logo-256.jpg",alt:""}),L("मंदिर की नित्य स्तुति","Temple Nitya Stuti"),L("राम स्तुति · चालीसा · अष्टक · सुंदर कांड","Ram Stuti · Chalisa · Ashtak · Sundar Kand"),()=>go("nitya"))}
+function nityaCardOld(){return true?el("button",{class:"card row item nit",style:"padding:8px 12px;gap:10px",onclick:()=>go("nitya")},el("img",{class:"nlogo",style:"width:40px;height:40px;margin:0",src:"img/logo-256.jpg",alt:"EHMCC"}),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:17px"},L("मंदिर की नित्य स्तुति","Temple Nitya Stuti")),
  el("small",{style:"font-size:13px"},L("राम स्तुति · चालीसा · अष्टक · सुंदर कांड","Ram Stuti · Chalisa · Ashtak · Sundar Kand"))),el("span",{style:"font-size:22px"},"›")):null}
 function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c)+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,n+L(" भजन"," bhajans")))}
 function festTile(c){const l=bhajans.filter(b=>b.cat===c.k),n=new Set(l.map(b=>b.memberId)).size;
@@ -466,11 +468,10 @@ const pages={
   const order=l=>[...l].sort((a,b)=>(owns(b)-owns(a))||(bhajans.filter(x=>x.memberId===b.id).length-bhajans.filter(x=>x.memberId===a.id).length));
   const tSing=[...new Set(tp.map(id=>(byId(bhajans,id)||{}).memberId))].map(id=>byId(members,id)).filter(Boolean);
   return [liveCard(),
-   me&&isTeam()&&el("button",{class:"card row item mine",style:"width:100%;border:2px solid var(--acc)",onclick:()=>go("folder",{id:me.id})},avatar(me),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:17px"},svgI(IC.folder),L(" मेरे भजन"," My bhajans")),el("small",null,L("देवता के हिसाब से फ़ोल्डर — ","Folders by deity — ")+bhajans.filter(b=>b.memberId===me.id).length+L(" भजन"," bhajans"))),el("span",{style:"font-size:26px"},"›")),
+   me&&isTeam()&&pill("mine",(()=>{const a=avatar(me);a.classList.add("pimg");return a})(),L("मेरे भजन","My bhajans"),bhajans.filter(b=>b.memberId===me.id).length+L(" भजन · देवता के हिसाब से फ़ोल्डर"," bhajans · folders by deity"),()=>go("folder",{id:me.id})),
    isTeam()?(me?el("button",{class:"btn big1",onclick:()=>go("folder",{id:me.id,add:1})},L("+ मेरा नया भजन जोड़ें","+ Add my new bhajan")):el("button",{class:"btn big1",onclick:()=>go("join")},L("+ अपनी प्रोफ़ाइल बनाएँ","+ Create your profile")))
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
-   el("button",{class:"card item today",onclick:()=>go("prog")},el("b",{style:"display:block;font-size:16px;margin-bottom:4px;color:var(--grn)"},svgI(IC.music),L(" आज के भजन — "," Today's bhajans — ")+tp.length),
-    tSing.length?el("div",{class:"faces"},tSing.map(m=>el("div",null,avatar(m),el("div",{class:"uc"},m.name)))):el("small",{style:"color:var(--mut)"},L("आज क्या गाएँगे? यहाँ दबाकर अपने भजन चुनें","What will you sing today? Tap here to choose your bhajans"))),
+   pill("today",svgI(IC.music),L("आज के भजन — ","Today's bhajans — ")+tp.length,tSing.length?tSing.map(m=>m.name).join(", "):L("आज क्या गाएँगे? यहाँ दबाकर चुनें","What will you sing today? Tap to choose"),()=>go("prog"),tSing.length?el("span",{class:"pfaces"},tSing.slice(0,4).map(m=>avatar(m))):undefined),
    nityaCard(),alertCard(),
    el("div",{class:"sec"},el("h2",null,svgI(IC.users),L("भजन गाने वाले सदस्य","Bhajan singers"))),
    team().length?el("div",{class:"pgrid"},order(team()).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
