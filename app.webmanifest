@@ -1,9 +1,9 @@
 {
  "name": "EHMCC भजन टीम",
  "short_name": "EHMCC भजन",
- "id": "/ehmcc-bhajan/",
- "start_url": "/ehmcc-bhajan/?app=1",
- "scope": "/ehmcc-bhajan/",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
  "display": "standalone",
  "orientation": "any",
  "background_color": "#fffaf3",
