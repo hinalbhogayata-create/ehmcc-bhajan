@@ -219,9 +219,9 @@ function joinForm(edit,guest){const ro=roNote();if(ro)return ro;
   try{if(edit){await save("members",edit.id,{...strip(edit),name:name.value.trim(),photo});edit.guest?go("guest"):go("folder",{id:edit.id});return}
    const p=pin.value.trim();if(!/^\d{4,8}$/.test(p)){ok.disabled=false;return alertBox("4 अंकों का PIN लिखें (जैसे 2580)।")}const id=uidNew(),mine0=myMember(guest);await save("members",id,{name:name.value.trim(),photo,uids:[uid],...(mine0?{forOther:true}:{}),...(guest?{guest:true}:{}),at:Date.now()});await db.doc("members/"+id+"/private/pin").set({pin:p});guest?go("guest"):view.p==="fest"?render(true):go("folder",{id})}
   catch(e){ok.disabled=false;alertBox("सेव नहीं हुआ। शायद लिखने की अनुमति नहीं है — आयोजक से कहें।")}}},edit?"सेव करें":guest?"आगे बढ़ें":"मेरी प्रोफ़ाइल बनाएँ");
- return el("div",{class:"card"},el("h2",{class:"center"},edit?"नाम / फ़ोटो बदलें":guest?"अतिथि के रूप में जुड़ें":"भजन टीम में अपनी प्रोफ़ाइल बनाएँ"),prev,
+ return el("div",null,el("div",{class:"card"},el("h2",{class:"center"},edit?"नाम / फ़ोटो बदलें":guest?"अतिथि के रूप में जुड़ें":"भजन टीम में अपनी प्रोफ़ाइल बनाएँ"),prev,
   el("div",{class:"center"},el("button",{class:"btn o",onclick:()=>take.click()},...ico("cam","फ़ोटो खींचें")),el("button",{class:"btn o",onclick:()=>pick.click()},...ico("gal","गैलरी से चुनें"))),take,pick,
-  el("label",{for:"jname"},"नाम"),name,!edit&&[el("label",{for:"jpin"},"अपना गुप्त PIN (याद रखें — नए फ़ोन पर अपना फ़ोल्डर वापस पाने के काम आएगा)"),pin],ok,!edit&&claimBox(guest),!edit&&el("p",{class:"note"},"आपका नाम, फ़ोटो और भजन मंडली के सभी सदस्य देख सकेंगे।"))
+  el("label",{for:"jname"},"नाम"),name,!edit&&[el("label",{for:"jpin"},"अपना गुप्त PIN (याद रखें — नए फ़ोन पर अपना फ़ोल्डर वापस पाने के काम आएगा)"),pin],ok,!edit&&claimBox(guest),!edit&&el("p",{class:"note"},"आपका नाम, फ़ोटो और भजन मंडली के सभी सदस्य देख सकेंगे।")),edit&&delCard(edit))
 }
 
 async function pdfImages(f){if(!window.pdfjsLib)throw{user:"PDF पढ़ने का हिस्सा लोड नहीं हुआ। पन्ने की फ़ोटो लें।"};
@@ -313,6 +313,14 @@ function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
   el("div",null,btns[0],btns[1]),cam,pick,ta,btns[2],btns[3],status,out);
  return box}
 
+async function delProfile(m){for(const b of bhajans.filter(x=>x.memberId===m.id))await remove("bhajans",b.id);
+ try{await db.doc("members/"+m.id+"/private/pin").delete()}catch(e){}
+ if(live&&(byId(bhajans,live)||{}).memberId===m.id)try{await setLive("")}catch(e){}
+ await remove("members",m.id);alertBox(m.name+" की प्रोफ़ाइल हटा दी गई।");go(m.guest||!isTeam()?"guest":"home")}
+function delCard(m){if(!m||!canManage(m))return null;const n=bhajans.filter(b=>b.memberId===m.id).length;
+ return el("details",{class:"card",style:"margin-top:18px"},el("summary",{style:"cursor:pointer;color:#b42318;font-weight:700"},owns(m)?"मेरी प्रोफ़ाइल हटाएँ":"यह प्रोफ़ाइल हटाएँ (आयोजक)"),
+  el("p",{style:"margin:6px 0"},m.name+" की प्रोफ़ाइल, फ़ोटो"+(n?" और उनके सभी "+n+" भजन":"")+" हमेशा के लिए हट जाएँगे। यह वापस नहीं आएगा।"),
+  confirmBtn("हाँ, पूरी प्रोफ़ाइल हटाएँ",()=>delProfile(m)))}
 function confirmBtn(label,fn){let armed=false;const b=el("button",{class:"btn o sm",onclick:async()=>{if(!armed){armed=true;b.textContent="पक्का? दोबारा दबाएँ";return}b.disabled=true;try{await fn()}catch(e){alertBox("हटाने की अनुमति नहीं है।")}}},label);return b}
 
 const LANGS=[["hi","हिंदी"],["ro","English"]],SUBL=[["ro","English letters (गाने के लिए)"],["en","English meaning (अर्थ)"]];
@@ -352,7 +360,7 @@ const pages={
  guest(){const me=myMember(true),c=cat("guest");const list=bhajans.filter(b=>b.cat==="guest").sort((a,b)=>(a.no||0)-(b.no||0));
   const singers=[...new Set(list.map(b=>b.memberId))].map(id=>byId(members,id)).filter(Boolean);
   return [el("div",{class:"card",style:"background:"+c.c+";color:#fff;border:0;text-align:center"},el("h2",{style:"color:#fff;margin:4px 0"},c.n),el("div",null,list.length+" भजन · "+singers.length+" अतिथि"),
-    singers.length?el("div",{class:"row",style:"justify-content:center;flex-wrap:wrap;margin-top:10px"},singers.map(m=>el("div",{class:"center",style:"font-size:14px;width:70px"},avatar(m),el("div",null,m.name)))):null),
+    singers.length?el("div",{class:"row",style:"justify-content:center;flex-wrap:wrap;margin-top:10px"},singers.map(m=>el("div",{class:"center",style:"font-size:14px;width:70px;cursor:pointer",onclick:()=>go("folder",{id:m.id})},avatar(m),el("div",null,m.name)))):null),
    list.length?list.map(b=>bhajanRow(b)):el("p",{class:"note"},"अभी कोई अतिथि भजन नहीं है।"),
    me?[el("div",{class:"row"},el("button",{class:"btn o sm",onclick:()=>go("join",{edit:me.id})},"मेरा नाम / फ़ोटो बदलें")),addPanel(me,"guest",true)]:joinForm(null,true),
    !isTeam()&&el("p",{class:"center"},el("button",{class:"btn o sm",onclick:()=>go("gate",{focus:1})},"भजन टीम सदस्य हैं? पासवर्ड से अंदर जाएँ"))]},
@@ -360,7 +368,7 @@ const pages={
   const singers=[...new Set(list.map(b=>b.memberId))].map(id=>byId(members,id)).filter(Boolean);
   return [el("button",{class:"btn o sm",onclick:()=>go("home")},"← सदस्य"),
    el("div",{class:"card",style:"background:"+c.c+";color:#fff;border:0;text-align:center"},el("h2",{style:"color:#fff;margin:4px 0"},c.n),el("div",null,list.length+" भजन · "+singers.length+" गायक"),
-    singers.length?el("div",{class:"row",style:"justify-content:center;flex-wrap:wrap;margin-top:10px"},singers.map(m=>el("div",{class:"center",style:"font-size:14px;width:70px"},avatar(m),el("div",null,m.name)))):null),
+    singers.length?el("div",{class:"row",style:"justify-content:center;flex-wrap:wrap;margin-top:10px"},singers.map(m=>el("div",{class:"center",style:"font-size:14px;width:70px;cursor:pointer",onclick:()=>go("folder",{id:m.id})},avatar(m),el("div",null,m.name)))):null),
    list.length?list.map(b=>bhajanRow(b)):el("p",{class:"note"},"अभी कोई भजन नहीं है। नीचे अपना भजन पेस्ट करें — आपका नाम और फ़ोटो अपने आप साथ आएँगे।"),
    !isTeam()?el("p",{class:"note"},"इस उत्सव में भजन टीम के सदस्य भजन डालते हैं। आप सभी भजन पढ़ सकते हैं।"):me?addPanel(me,c.k,true):[el("p",{class:"note"},"भजन जोड़ने के लिए पहले अपना नाम और फ़ोटो डालें — फिर आपका हर भजन आपकी फ़ोटो के साथ यहाँ दिखेगा।"),joinForm()]]},
  home(){const me=myMember();let tip=true;try{tip=!localStorage.getItem("hsTip")}catch(e){}
@@ -376,7 +384,7 @@ const pages={
   return [!canManage(m)&&el("p",{class:"note center"},"🔒 यह "+m.name+" का फ़ोल्डर है — आप भजन पढ़ और शेयर कर सकते हैं, बदल नहीं सकते।"),el("div",{class:"center"},avatar(m),el("h2",null,m.name),el("p",{style:"margin:-6px 0 6px;color:var(--mut)"},list.length+" भजन"),canManage(m)&&el("button",{class:"btn o sm",onclick:()=>go("join",{edit:m.id})},"नाम / फ़ोटो बदलें")),
    el("div",{class:"cats"},TCATS.map(c=>el("button",{class:"cat",style:"background:"+c.c,onclick:()=>go("cat",{id:m.id,cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.n,el("small",null,list.filter(b=>cat(b.cat).k===c.k).length+" भजन")))),
    canManage(m)&&addPanel(m),
-   admin&&!list.length&&confirmBtn("यह फ़ोल्डर हटाएँ",async()=>{await remove("members",m.id);go("home")})]},
+   delCard(m)]},
  cat(){const m=byId(members,view.id),c=cat(view.cat);if(!m)return [el("p",{class:"note"},"खुल रहा है…")];
   const list=bhajans.filter(b=>b.memberId===m.id&&cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0));
   return [el("button",{class:"btn o sm",onclick:()=>go("folder",{id:m.id})},"← "+m.name),
