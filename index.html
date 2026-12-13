@@ -55,7 +55,7 @@ textarea{line-height:1.7}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .cat{border:0;border-radius:16px;padding:16px 14px;text-align:start;color:#fff;cursor:pointer;font:700 22px/1.2 Hind,sans-serif;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .cat small{font:600 14px Hind,sans-serif;opacity:.9}
-.cat .em{position:absolute;right:8px;top:6px;font-size:40px;line-height:1;font-style:normal;filter:drop-shadow(0 2px 3px #0004)}.cat.pic i{display:none}.cgrid .cat.pic{min-height:150px}.cat i{position:absolute;right:-8px;bottom:-22px;font:700 74px Hind,sans-serif;opacity:.18;font-style:normal}
+.cat .em{position:absolute;right:8px;top:6px;font-size:40px;line-height:1;font-style:normal;filter:drop-shadow(0 2px 3px #0004)}.crop{position:fixed;inset:0;z-index:60;background:#111;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.crt{color:#fff;padding:10px 14px;text-align:center}.crt b{display:block;font-size:19px}.crt small{opacity:.8}.crc{flex:1;width:100%;min-height:0;touch-action:none;display:block}.crb{padding:10px 14px 14px;background:#111}.crz{display:flex;align-items:center;gap:10px;color:#fff;font-size:22px;margin-bottom:10px}.crz input{flex:1;accent-color:#e0482c}.cat.pic i{display:none}.cgrid .cat.pic{min-height:150px}.cat i{position:absolute;right:-8px;bottom:-22px;font:700 74px Hind,sans-serif;opacity:.18;font-style:normal}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font:600 15px Hind,sans-serif;cursor:pointer}
 .chip.sm{min-height:36px;font-size:14px;padding:4px 12px}.chip.sel{background:var(--k,var(--acc));border-color:var(--k,var(--acc));color:#fff}
@@ -287,6 +287,50 @@ async function shrink(f,max,square){const bm=await createImageBitmap(f);const c=
  if(square){const s=Math.min(bm.width,bm.height);c.width=c.height=max;c.getContext("2d").drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,max,max)}
  else{const k=Math.min(1,max/Math.max(bm.width,bm.height));c.width=bm.width*k;c.height=bm.height*k;c.getContext("2d").drawImage(bm,0,0,c.width,c.height)}return c}
 const toBlob=c=>new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+// photo adjust / crop screen. aspect: fixed ratio (drag + zoom the photo), or null: free box with corner handles
+function cropper(file,o){o={aspect:null,max:2000,round:false,title:L("फ़ोटो ठीक करें","Adjust photo"),...o};
+ return new Promise(async res=>{let bm;try{bm=await createImageBitmap(file)}catch(e){alertBox(L("यह फ़ोटो नहीं खुली, दूसरी चुनें।","This photo did not open, choose another."));return res(null)}
+  let src=document.createElement("canvas");{const k=Math.min(1,2600/Math.max(bm.width,bm.height));src.width=Math.round(bm.width*k);src.height=Math.round(bm.height*k);src.getContext("2d").drawImage(bm,0,0,src.width,src.height)}
+  const cv=el("canvas",{class:"crc"}),ctx=cv.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1);let W=0,H=0,s=1,x=0,y=0,smin=1,F={},R={};
+  const zoom=el("input",{type:"range",min:"1",max:"4",step:"0.01",value:"1","aria-label":L("ज़ूम","Zoom")});
+  const done=v=>{ov.remove();removeEventListener("resize",size);res(v)};
+  const ov=el("div",{class:"crop",role:"dialog"},el("div",{class:"crt"},el("b",null,o.title),el("small",null,o.aspect?L("फ़ोटो को उँगली से खिसकाएँ, दो उँगलियों या नीचे की पट्टी से छोटा-बड़ा करें","Drag the photo; pinch or use the slider to zoom"):L("कोनों के गोले खींचकर सिर्फ़ भजन वाला हिस्सा चुनें","Drag the corner dots to keep only the bhajan part"))),cv,
+   el("div",{class:"crb"},o.aspect?el("div",{class:"crz"},"−",zoom,"+"):"",el("div",{class:"row",style:"justify-content:space-between;gap:8px"},
+    el("button",{class:"btn o",style:"background:#fff",onclick:()=>done(null)},L("रद्द करें","Cancel")),el("button",{class:"btn o",style:"background:#fff",onclick:rot},L("↻ घुमाएँ","↻ Rotate")),
+    el("button",{class:"btn",style:"background:#2e7d32;border-color:#2e7d32",onclick:()=>done(out())},L("✓ ठीक है","✓ Done")))));
+  function rot(){const c=document.createElement("canvas");c.width=src.height;c.height=src.width;const t=c.getContext("2d");t.translate(c.width,0);t.rotate(Math.PI/2);t.drawImage(src,0,0);src=c;fit()}
+  function size(){W=cv.width=Math.round(cv.clientWidth*dpr);H=cv.height=Math.round(cv.clientHeight*dpr);fit()}
+  function fit(){const sw=src.width,sh=src.height;
+   if(o.aspect){let fw=W*.86,fh=fw/o.aspect;if(fh>H*.86){fh=H*.86;fw=fh*o.aspect}F={x:(W-fw)/2,y:(H-fh)/2,w:fw,h:fh};smin=Math.max(fw/sw,fh/sh);s=smin;x=F.x+(fw-sw*s)/2;y=F.y+(fh-sh*s)/2;zoom.value="1"}
+   else{s=Math.min(W*.92/sw,H*.92/sh);x=(W-sw*s)/2;y=(H-sh*s)/2;const iw=sw*s,ih=sh*s;R={x:x+iw*.03,y:y+ih*.03,w:iw*.94,h:ih*.94}}draw()}
+  function clamp(){if(!o.aspect)return;s=Math.max(s,smin);const iw=src.width*s,ih=src.height*s;x=Math.min(F.x,Math.max(F.x+F.w-iw,x));y=Math.min(F.y,Math.max(F.y+F.h-ih,y))}
+  function draw(){ctx.clearRect(0,0,W,H);ctx.drawImage(src,x,y,src.width*s,src.height*s);const b=o.aspect?F:R;
+   ctx.save();ctx.fillStyle="rgba(0,0,0,.6)";ctx.beginPath();ctx.rect(0,0,W,H);if(o.round)ctx.ellipse(b.x+b.w/2,b.y+b.h/2,b.w/2,b.h/2,0,0,Math.PI*2,true);else{ctx.moveTo(b.x,b.y);ctx.lineTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.lineTo(b.x+b.w,b.y);ctx.closePath()}ctx.fill("evenodd");
+   ctx.strokeStyle="#fff";ctx.lineWidth=2*dpr;ctx.beginPath();if(o.round)ctx.ellipse(b.x+b.w/2,b.y+b.h/2,b.w/2,b.h/2,0,0,Math.PI*2);else ctx.rect(b.x,b.y,b.w,b.h);ctx.stroke();
+   if(!o.aspect){ctx.fillStyle="#fff";for(const [hx,hy] of [[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]]){ctx.beginPath();ctx.arc(hx,hy,11*dpr,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#c2410c";ctx.lineWidth=3*dpr;ctx.stroke()}}ctx.restore()}
+  function out(){let sx,sy,sw,sh,ow,oh;if(o.aspect){sx=(F.x-x)/s;sy=(F.y-y)/s;sw=F.w/s;sh=F.h/s;ow=Math.round(Math.min(o.max,sw));oh=Math.round(ow/o.aspect)}
+   else{sx=(R.x-x)/s;sy=(R.y-y)/s;sw=R.w/s;sh=R.h/s;const k=Math.min(1,o.max/Math.max(sw,sh));ow=Math.round(sw*k);oh=Math.round(sh*k)}
+   const c=document.createElement("canvas");c.width=Math.max(1,ow);c.height=Math.max(1,oh);const t=c.getContext("2d");t.fillStyle="#fff";t.fillRect(0,0,c.width,c.height);t.imageSmoothingQuality="high";t.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c}
+  const P=new Map();let mode=null,start=null;
+  const pt=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*dpr,y:(e.clientY-r.top)*dpr}};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const q=pt(e);P.set(e.pointerId,q);
+   if(o.aspect){start={x,y,s,P:new Map(P)};return}
+   const hs=[[R.x,R.y,"tl"],[R.x+R.w,R.y,"tr"],[R.x,R.y+R.h,"bl"],[R.x+R.w,R.y+R.h,"br"]].find(([hx,hy])=>Math.hypot(hx-q.x,hy-q.y)<34*dpr);
+   mode=hs?hs[2]:(q.x>R.x&&q.x<R.x+R.w&&q.y>R.y&&q.y<R.y+R.h?"move":null);start={q,R:{...R}}};
+  cv.onpointermove=e=>{if(!P.has(e.pointerId))return;const q=pt(e);P.set(e.pointerId,q);
+   if(o.aspect){const ps=[...P.values()],ss=[...start.P.values()];
+    if(ps.length>=2&&ss.length>=2){const d0=Math.hypot(ss[0].x-ss[1].x,ss[0].y-ss[1].y)||1,d1=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);const m={x:(ps[0].x+ps[1].x)/2,y:(ps[0].y+ps[1].y)/2},m0={x:(ss[0].x+ss[1].x)/2,y:(ss[0].y+ss[1].y)/2};
+     const ns=Math.max(smin,Math.min(smin*6,start.s*d1/d0));x=m.x-(m0.x-start.x)*ns/start.s;y=m.y-(m0.y-start.y)*ns/start.s;s=ns}
+    else if(ss.length){const a=ss.find(Boolean);x=start.x+q.x-a.x;y=start.y+q.y-a.y}clamp();zoom.value=String(s/smin);draw();return}
+   if(!mode)return;const dx=q.x-start.q.x,dy=q.y-start.q.y,a=start.R,ix=x,iy=y,ix2=x+src.width*s,iy2=y+src.height*s,mn=50*dpr;let l=a.x,t=a.y,r=a.x+a.w,b=a.y+a.h;
+   if(mode==="move"){const w=a.w,h=a.h;l=Math.min(ix2-w,Math.max(ix,a.x+dx));t=Math.min(iy2-h,Math.max(iy,a.y+dy));r=l+w;b=t+h}
+   else{if(mode[1]==="l")l=Math.min(r-mn,Math.max(ix,a.x+dx));else r=Math.max(l+mn,Math.min(ix2,a.x+a.w+dx));if(mode[0]==="t")t=Math.min(b-mn,Math.max(iy,a.y+dy));else b=Math.max(t+mn,Math.min(iy2,a.y+a.h+dy))}
+   R={x:l,y:t,w:r-l,h:b-t};draw()};
+  cv.onpointerup=cv.onpointercancel=e=>{P.delete(e.pointerId);if(o.aspect)start={x,y,s,P:new Map(P)};mode=null};
+  zoom.oninput=()=>{const cx=F.x+F.w/2,cy=F.y+F.h/2,ns=smin*+zoom.value;x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;clamp();draw()};
+  cv.onwheel=e=>{if(!o.aspect)return;e.preventDefault();zoom.value=String(Math.max(1,Math.min(4,+zoom.value*(e.deltaY<0?1.08:.92))));zoom.oninput()};
+  document.body.append(ov);addEventListener("resize",size);requestAnimationFrame(size)})}
+
 
 let dbErr="";
 function roNote(){if(!loaded)return el("p",{class:"note"},"खुल रहा है…");
@@ -303,15 +347,16 @@ function joinForm(edit,guest){const ro=roNote();if(ro)return ro;
  let photo=edit?edit.photo||"":"";const name=el("input",{type:"text",placeholder:"आपका नाम",maxlength:"40",id:"jname"});if(edit)name.value=edit.name;
  const prev=el("div",{class:"center"},edit?avatar(edit):el("span",{class:"av",style:"background:var(--soft);color:var(--mut)"},svgI(IC.cam)));
  const take=el("input",{type:"file",accept:"image/*",capture:"user",hidden:""}),pick=el("input",{type:"file",accept:"image/*",hidden:""});
- const got=async f=>{if(!f)return;try{const c=await shrink(f,220,true);photo=c.toDataURL("image/jpeg",.78);prev.replaceChildren(el("img",{class:"av",src:photo,alt:"आपकी फ़ोटो"}))}catch(e){alertBox("यह फ़ोटो नहीं खुली, दूसरी चुनें।")}};
- take.onchange=()=>got(take.files[0]);pick.onchange=()=>got(pick.files[0]);
+ const got=async f=>{if(!f)return;try{const c0=await cropper(f,{aspect:1,round:true,max:440,title:L("फ़ोटो ठीक करें — चेहरा गोले के बीच में रखें","Adjust — keep the face inside the circle")});if(!c0)return;const c=document.createElement("canvas");c.width=c.height=220;c.getContext("2d").drawImage(c0,0,0,220,220);photo=c.toDataURL("image/jpeg",.8);adj.hidden=false;prev.replaceChildren(el("img",{class:"av",src:photo,alt:"आपकी फ़ोटो"}))}catch(e){alertBox("यह फ़ोटो नहीं खुली, दूसरी चुनें।")}};
+ take.onchange=()=>{const f=take.files[0];take.value="";got(f)};pick.onchange=()=>{const f=pick.files[0];pick.value="";got(f)};
+ const adj=el("button",{class:"btn o",...(photo?{}:{hidden:""}),onclick:async()=>{try{got(await (await fetch(photo)).blob())}catch(e){}}},L("✂️ फ़ोटो एडजस्ट करें","✂️ Adjust photo"));
  const pin=el("input",{type:"text",inputmode:"numeric",maxlength:"8",placeholder:"4 अंकों का PIN, जैसे 2580",id:"jpin",autocomplete:"off"});
  const ok=el("button",{class:"btn",onclick:async()=>{if(!name.value.trim())return alertBox("पहले नाम लिखें।");ok.disabled=true;
   try{if(edit){await save("members",edit.id,{...strip(edit),name:name.value.trim(),photo});edit.guest?go("guest"):go("folder",{id:edit.id});return}
    const p=pin.value.trim();if(!/^\d{4,8}$/.test(p)){ok.disabled=false;return alertBox("4 अंकों का PIN लिखें (जैसे 2580)।")}const id=uidNew(),mine0=myMember(guest);await save("members",id,{name:name.value.trim(),photo,uids:[uid],...(mine0?{forOther:true}:{}),...(guest?{guest:true}:{}),at:Date.now()});await db.doc("members/"+id+"/private/pin").set({pin:p});guest?go("guest"):view.p==="fest"?render(true):go("folder",{id})}
   catch(e){ok.disabled=false;alertBox("सेव नहीं हुआ। शायद लिखने की अनुमति नहीं है — आयोजक से कहें।")}}},edit?"सेव करें":guest?"आगे बढ़ें":"मेरी प्रोफ़ाइल बनाएँ");
  return el("div",null,el("div",{class:"card"},el("h2",{class:"center"},edit?"नाम / फ़ोटो बदलें":guest?"अतिथि के रूप में जुड़ें":"भजन टीम में अपनी प्रोफ़ाइल बनाएँ"),prev,
-  el("div",{class:"center"},el("button",{class:"btn o",onclick:()=>take.click()},...ico("cam","फ़ोटो खींचें")),el("button",{class:"btn o",onclick:()=>pick.click()},...ico("gal","गैलरी से चुनें"))),take,pick,
+  el("div",{class:"center"},el("button",{class:"btn o",onclick:()=>take.click()},...ico("cam","फ़ोटो खींचें")),el("button",{class:"btn o",onclick:()=>pick.click()},...ico("gal","गैलरी से चुनें")),adj),take,pick,
   el("label",{for:"jname"},"नाम"),name,!edit&&[el("label",{for:"jpin"},"अपना गुप्त PIN (याद रखें — नए फ़ोन पर अपना फ़ोल्डर वापस पाने के काम आएगा)"),pin],ok,!edit&&claimBox(guest),!edit&&el("p",{class:"note"},"आपका नाम, फ़ोटो और भजन मंडली के सभी सदस्य देख सकेंगे।")),edit&&delCard(edit))
 }
 
@@ -433,8 +478,9 @@ function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
  function review(list){const forms=list.map(x=>{const f={t:el("input",{type:"text",value:String(x.title||"भजन")}),b:el("textarea",{rows:"10"},String(x.text)),k:fixed?ck:detectCat(x.title,x.text)};f.p=fixed?"":el("div",{class:"card",style:"padding:10px;margin:8px 0;border:2px solid var(--gold)"},el("b",null,L("📁 यह भजन इस फ़ोल्डर में जाएगा (अपने आप चुना):","📁 This bhajan will go in this folder (chosen automatically):")),el("small",{style:"display:block;color:var(--mut)"},L("गलत हो तो सही फ़ोल्डर पर दबाएँ","If wrong, tap the right folder")),(()=>{const w=catPicker(f.k,v=>f.k=v);w.style.flexWrap="wrap";return w})());return f});
   const s=el("button",{class:"btn",onclick:async()=>{s.disabled=true;try{let last=null;while(forms.length){const f=forms[0];if(f.b.value.trim()){last=uidNew();const used=(review.used=review.used||{});const no=Math.max(nextNo(f.k),(used[f.k]||0)+1);used[f.k]=no;await save("bhajans",last,{memberId:member.id,cat:f.k,no,title:f.t.value.trim()||"भजन",text:f.b.value.trim(),at:Date.now()})}forms.shift()}fixed?(ck==="guest"?go("guest"):go("fest",{cat:ck})):go("folder",{id:member.id})}catch(e){s.disabled=false;alertBox("सेव नहीं हुआ। फिर दबाएँ।")}}},"फ़ोल्डर में सेव करें");
   out.replaceChildren(el("p",{class:"note"},"एक बार जाँच लें, गलती हो तो यहीं सुधारें। सेव होते ही भजन को अपने आप नंबर मिल जाएगा।"),...forms.flatMap(f=>[f.p,f.t,f.b]),s)}
- cam.onchange=()=>{const f=cam.files[0];cam.value="";if(f)run(async()=>({images:[await toBlob(await shrink(f,2000))]}))};
- pick.onchange=()=>{const f=pick.files[0];pick.value="";if(f)run(async()=>f.type==="application/pdf"?{pdf:f}:{images:[await toBlob(await shrink(f,2000))]})};
+ const cropB=async f=>{const c=await cropper(f,{max:2200,title:L("सिर्फ़ भजन वाला हिस्सा चुनें","Keep only the bhajan part")});if(c)run(async()=>({images:[await toBlob(c)]}))};
+ cam.onchange=()=>{const f=cam.files[0];cam.value="";if(f)cropB(f)};
+ pick.onchange=()=>{const f=pick.files[0];pick.value="";if(!f)return;if(f.type==="application/pdf")run(async()=>({pdf:f}));else cropB(f)};
  btns.push(el("button",{class:"btn",onclick:()=>cam.click()},...ico("cam","फ़ोटो खींचें")),el("button",{class:"btn",onclick:()=>pick.click()},...ico("pdf","PDF / फ़ोटो चुनें")),
   el("button",{class:"btn",onclick:()=>{const t=ta.value.trim();if(t)run(async()=>({text:t}));else alertBox("पहले बोल पेस्ट करें।")}},...ico("wand","हिंदी में बदलें")),
   el("button",{class:"btn o",onclick:()=>{const t=ta.value.trim();if(!t)return alertBox("पहले बोल लिखें।");review([{title:t.split("\n")[0].slice(0,50),text:t}])}},"जैसा है वैसा रखें"));
@@ -603,7 +649,7 @@ const pages={
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:#4f6b2a"},"अतिथि / Guest"),el("p",null,"अतिथि स्कैन करें → बिना पासवर्ड अतिथि भजन में अपना भजन डालें"),qrBox(gl),c2)),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"टीम पासवर्ड"),el("p",{style:"margin:0"},"टीम पासवर्ड बदलना हो तो नया लिखें (पुराने सदस्य अंदर ही रहेंगे):"),el("label",{for:"np"},"नया पासवर्ड"),np,sp),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"🖼️ भगवान जी के फ़ोल्डर की तस्वीरें"),el("p",{class:"sample"},"हर फ़ोल्डर पर भगवान जी की तस्वीर लगाएँ। फ़ोन की गैलरी से अच्छी, साफ़ तस्वीर चुनें। सभी सदस्यों को यही दिखेगी।"),
-   el("div",{class:"cgrid"},CATS.filter(c=>!c.f).map(c=>{const fi=el("input",{type:"file",accept:"image/*",hidden:""});fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(!f)return;try{const cv=await shrink(f,640);await db.doc("config/deity_"+c.k).set({img:cv.toDataURL("image/jpeg",.8),at:Date.now()});alertBox(c.n+" की तस्वीर लग गई ✓")}catch(e){alertBox("तस्वीर सेव नहीं हुई।")}};
+   el("div",{class:"cgrid"},CATS.filter(c=>!c.f).map(c=>{const fi=el("input",{type:"file",accept:"image/*",hidden:""});fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(!f)return;try{const cv=await cropper(f,{aspect:3/4,max:600,title:c.n+L(" — तस्वीर ठीक करें"," — adjust picture")});if(!cv)return;await db.doc("config/deity_"+c.k).set({img:cv.toDataURL("image/jpeg",.8),at:Date.now()});alertBox(c.n+" की तस्वीर लग गई ✓")}catch(e){alertBox("तस्वीर सेव नहीं हुई।")}};
     return el("div",null,el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c),onclick:()=>fi.click()},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,dimg[c.k]?"✓ बदलें":"📷 तस्वीर लगाएँ")),fi,dimg[c.k]?el("button",{class:"btn o sm",style:"width:100%;margin-top:4px",onclick:async()=>{await db.doc("config/deity_"+c.k).delete();alertBox("तस्वीर हटा दी।")}},"हटाएँ"):"")}))),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"आयोजक के लिए"),el("p",null,"मंदिर का अपना बैनर लगाएँ — ऊपर की तस्वीर बदल जाएगी।"),el("button",{class:"btn o",onclick:()=>bf.click()},...ico("gal","बैनर बदलें")),bf,el("button",{class:"btn o",onclick:()=>lf.click()},...ico("gal","लोगो लगाएँ")),lf),
    hsCard(),
@@ -643,6 +689,7 @@ function render(force){if(ui==="en")queueMicrotask(()=>trNode(document.body));
  $("#nav").replaceChildren(...navs.map(([k,i,t])=>el("button",{class:tab===k?"sel":"",onclick:()=>go(k)},svgI(IC[i]),t)));
  const meNow=!!myMember()+"|"+!!myMember(true)+"|"+isTeam();if(meNow!==lastMe){lastMe=meNow;force=true}
  const a=$("#app"),dirty=[...a.querySelectorAll("textarea,input[type=text]:not(#q)")].some(i=>i.value);
+ if(!force&&document.querySelector(".crop"))return;
  if(!force&&key===shown&&(dirty||a.querySelector("img[alt='आपकी फ़ोटो'],[data-tick='1']")))return;
  shown=key;
  a.replaceChildren(...pages[p]().flat(2).filter(Boolean));
