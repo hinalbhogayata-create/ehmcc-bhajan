@@ -462,7 +462,7 @@ function setBanner(img){const b=$("#banner");if(img&&/^data:image\/jpeg;base64,/
 
 let shown="",lastMe="";
 const NAV=[["home","ppl","सदस्य"],["all","book","सभी भजन"],["prog","list","आज की सूची"],["invite","add","QR / जोड़ें"]];
-const GNAV=[["home","ppl","सदस्य"],["guest","add","अतिथि"],["all","book","सभी भजन"],["prog","list","आज की सूची"],["gate","lock","टीम लॉगिन"]];
+const GNAV=[["home","ppl","सदस्य"],["guest","add","अतिथि"],["all","book","सभी भजन"],["prog","list","आज की सूची"],["gate","lock","टीम में आएँ"]];
 const TEAMONLY=["invite"];
 function render(force){
  if(!isTeam()){if(role!=="guest"&&view.p!=="gate")view={p:"gate"};else if(role==="guest"&&(TEAMONLY.includes(view.p)||(view.p==="join"&&!(view.edit&&(byId(members,view.edit)||{}).guest))))view={p:"guest"}}
