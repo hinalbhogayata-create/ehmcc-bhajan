@@ -35,7 +35,7 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
 #intro .lg{width:min(44vw,210px);height:min(44vw,210px);border-radius:50%;background:#fff;box-shadow:0 0 0 3px #f6b93b,0 6px 18px #7a2e0822;animation:ilogo 1.6s cubic-bezier(.2,.8,.2,1) both}
 #intro h1{color:#8e1b2a;margin:18px 0 2px;font:700 clamp(28px,8vw,44px)/1.15 Hind,"Noto Sans Devanagari",sans-serif;animation:ifade 1.2s .9s both}
 #intro p{margin:0;font:500 clamp(14px,3.8vw,18px)/1.35 Hind,sans-serif;color:#7d5c50;animation:ifade 1.2s 1.3s both}
-#intro .i{position:absolute;z-index:1;filter:drop-shadow(0 3px 5px #0002);animation:ifly 2.8s cubic-bezier(.22,.8,.3,1) both,ibob 3.2s ease-in-out infinite alternate;animation-delay:var(--d),calc(var(--d) + 2.8s)}
+#intro .i{position:absolute;z-index:1;filter:drop-shadow(0 3px 5px #0002);animation:ifly 1.6s cubic-bezier(.22,.8,.3,1) both,ibob 3.2s ease-in-out infinite alternate;animation-delay:var(--d),calc(var(--d) + 1.6s)}
 #intro .i svg{width:100%;height:auto;display:block}
 #intro .n{position:absolute;z-index:1;color:#e0a04a;font-size:22px;opacity:0;animation:inote 4s linear infinite;animation-delay:var(--d)}
 #intro .skip{position:absolute;z-index:3;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:500 14px Hind,sans-serif;color:#7d5c50aa;animation:ifade 1s 2s both}
@@ -48,9 +48,9 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
  const P=[["tabla",8,12,"30vw",-10,"-60vw","-40vh",-80,.2],["harmonium",70,12,"33vw",8,"60vw","-40vh",70,.45],["bansuri",34,77,"44vw",-14,"-70vw","10vh",-40,.7],["manjira",8,66,"25vw",-8,"-60vw","0vh",-120,.95],["dholak",72,66,"28vw",10,"60vw","0vh",120,1.15],["bell",14,86,"17vw",-6,"-50vw","40vh",-60,1.35],["shankh",72,86,"24vw",12,"60vw","40vh",90,1.55],["damru",46,6,"13vw",0,"0vw","-50vh",180,1.75]];
  const st=document.createElement("style");st.textContent=css;document.head.append(st);
  const ov=document.createElement("div");ov.id="intro";ov.setAttribute("role","presentation");
- ov.innerHTML=P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${parseFloat(w)*.6}vw,${parseFloat(w)*3.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d}s">${INST[k]}</div>`).join("")+
+ ov.innerHTML=P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${parseFloat(w)*.6}vw,${parseFloat(w)*3.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d*.5}s">${INST[k]}</div>`).join("")+
   ["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
-  '<div class="ctr"><img class="lg" src="img/icon-512.png" alt="EHMCC"><h1>EHMCC भजन टीम</h1><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p><p style="margin-top:6px;color:#c2410c">🙏 जय श्री राम · जय श्री कृष्ण 🙏</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
+  '<div class="ctr"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><h1>EHMCC भजन टीम</h1><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p><p style="margin-top:6px;color:#c2410c">🙏 जय श्री राम · जय श्री कृष्ण 🙏</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
  const go=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),900)};
- ov.addEventListener("click",go);setTimeout(go,rm?1500:4800);
+ ov.addEventListener("click",go);setTimeout(go,rm?1200:3000);
  (document.body||document.documentElement).append(ov)})();

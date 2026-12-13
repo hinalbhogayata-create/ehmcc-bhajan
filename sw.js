@@ -1,9 +1,16 @@
-// EHMCC भजन टीम — सरल service worker: ऐप को होम स्क्रीन पर लगाने और धीमे नेटवर्क में खोलने के लिए
-const C="ehmcc-v28",SHELL=["./","index.html","firebase-config.js","nitya.js","intro.js","img/icon-512.png","app.webmanifest","img/banner.jpg","img/icon-192.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
-self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
- const fresh=!/\.(png|jpe?g|woff2?)$/.test(u.pathname);// app files: always ask the server first (skip the phone's HTTP cache)
- e.respondWith((fresh?fetch(u.href,{cache:"no-cache",credentials:"same-origin"}):fetch(e.request)).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});
+// EHMCC भजन टीम — service worker: ऐप तुरंत खुले (फ़ोन में रखी कॉपी से), और पीछे से नया संस्करण ले आए
+const C="ehmcc-v29",SHELL=["./","index.html","app.js","intro.js","nitya.js","firebase-config.js","app.webmanifest","fonts/fonts.css","img/banner.jpg","img/logo-256.jpg","img/icon-192.png"];
+const CDN=/^https:\/\/(www\.gstatic\.com\/firebasejs\/|cdnjs\.cloudflare\.com\/ajax\/libs\/|cdn\.jsdelivr\.net\/npm\/[^/]+@\d)/;
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>fetch(new Request(u,{cache:"reload"})).then(r=>r.ok&&c.put(u,r)).catch(()=>{})))));self.skipWaiting()});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=="ehmcc-cdn").map(x=>caches.delete(x)))));self.clients.claim()});
+self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const u=new URL(e.request.url);
+ // fixed-version library files (Firebase, PDF, QR, OCR): keep forever after the first download
+ if(CDN.test(u.href)){e.respondWith(caches.open("ehmcc-cdn").then(c=>c.match(e.request).then(h=>h||fetch(e.request).then(r=>{if(r.ok||r.type==="opaque")c.put(e.request,r.clone());return r}))));return}
+ if(u.origin!==location.origin)return;
+ // app files: answer at once from the phone's copy, refresh that copy in the background
+ const key=e.request.mode==="navigate"?"./":e.request;
+ e.respondWith(caches.open(C).then(c=>c.match(key,{ignoreSearch:true}).then(h=>{
+  const net=fetch(e.request.mode==="navigate"?new Request("./",{cache:"no-cache"}):new Request(e.request.url,{cache:"no-cache"})).then(r=>{if(r.ok)c.put(key,r.clone());return r});
+  if(h){e.waitUntil(net.catch(()=>{}));return h}return net.catch(()=>caches.match("./"))})))});
 // tapping the LIVE notification opens the app
 self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>{for(const c of l){if("focus" in c)return c.focus()}return self.clients.openWindow("./")}))});
