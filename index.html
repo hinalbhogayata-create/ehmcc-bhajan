@@ -500,12 +500,11 @@ const pages={
   const order=l=>[...l].sort((a,b)=>(owns(b)-owns(a))||(bhajans.filter(x=>x.memberId===b.id).length-bhajans.filter(x=>x.memberId===a.id).length));
   const tSing=[...new Set(tp.map(id=>(byId(bhajans,id)||{}).memberId))].map(id=>byId(members,id)).filter(Boolean);
   return [liveCard(),
-   el("div",{class:"sum"},[[team().length,L("सदस्य","Members")],[bhajans.length,L("भजन","Bhajans")],[guests.length,L("अतिथि","Guests")]].map(([n,t])=>el("div",null,el("b",null,String(n)),t))),
+   me&&isTeam()&&el("button",{class:"card row item",style:"width:100%;border:2px solid var(--acc)",onclick:()=>go("folder",{id:me.id})},avatar(me),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:20px"},L("📁 मेरे भजन","📁 My bhajans")),el("small",null,L("देवता के हिसाब से फ़ोल्डर — ","Folders by deity — ")+bhajans.filter(b=>b.memberId===me.id).length+L(" भजन"," bhajans"))),el("span",{style:"font-size:26px"},"›")),
    isTeam()?(me?el("button",{class:"btn big1",onclick:()=>go("folder",{id:me.id,add:1})},L("+ मेरा नया भजन जोड़ें","+ Add my new bhajan")):el("button",{class:"btn big1",onclick:()=>go("join")},L("+ अपनी प्रोफ़ाइल बनाएँ","+ Create your profile")))
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
    el("button",{class:"card item today",onclick:()=>go("prog")},el("b",{style:"display:block;font-size:19px;margin-bottom:6px;color:#0b6e7f"},L("🎶 आज के भजन — ","🎶 Today's bhajans — ")+tp.length),
     tSing.length?el("div",{class:"faces"},tSing.map(m=>el("div",null,avatar(m),el("div",{class:"uc"},m.name)))):el("small",{style:"color:var(--mut)"},L("आज क्या गाएँगे? यहाँ दबाकर अपने भजन चुनें","What will you sing today? Tap here to choose your bhajans"))),
-   el("div",{class:"sec"},el("h2",null,L("📁 भजन फ़ोल्डर","📁 Bhajan folders"))),el("div",{class:"cgrid"},CATS.filter(c=>!c.f).map(catTile)),
    el("div",{class:"sec"},el("h2",null,L("🙏 भजन गाने वाले सदस्य","🙏 Bhajan singers"))),
    team().length?el("div",{class:"pgrid"},order(team()).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
    me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
@@ -520,7 +519,10 @@ const pages={
     canManage(m)?el("button",{class:"btn o sm",onclick:()=>go("join",{edit:m.id})},"नाम / फ़ोटो बदलें"):el("p",{class:"sample"},L("🔒 आप पढ़ और शेयर कर सकते हैं, बदल नहीं सकते","🔒 You can read and share, but not change"))),
    owns(m)&&isTeam()&&!m.guest&&(view.pick?tickList(m,()=>go("prog")):el("button",{class:"btn",style:"width:100%;background:#2e7d32;border-color:#2e7d32",onclick:()=>{view={...view,pick:1};render(true)}},L("✅ आज के भजन चुनें","✅ Choose today's bhajans"))),
    canManage(m)&&el("details",{class:"card",style:"border:2px solid var(--acc)",...(view.add||!list.length?{open:""}:{})},el("summary",{style:"cursor:pointer;font:700 19px Mukta,sans-serif;color:var(--acc)"},L("+ नया भजन जोड़ें","+ Add a new bhajan")),addPanel(m)),
-   groups.length?groups.map(([c,l])=>[el("h3",{style:"color:"+c.c+";margin-top:18px"},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b,false))]):el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
+   groups.length?[el("h3",{style:"margin:16px 0 8px"},L("📁 देवता के हिसाब से फ़ोल्डर","📁 Folders by deity")),
+    el("div",{class:"cgrid"},groups.map(([c,l])=>el("button",{class:"cat",style:"background:"+c.c,onclick:()=>go("cat",{id:m.id,cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",{style:"font-size:17px;font-weight:800"},l.length+L(" भजन"," bhajans"))))),
+    el("details",{class:"card",style:"margin-top:12px"},el("summary",{style:"cursor:pointer;font-weight:700"},L("सभी "+list.length+" भजन एक साथ देखें","See all "+list.length+" bhajans together")),groups.map(([c,l])=>[el("h3",{style:"color:"+c.c+";margin-top:14px"},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b,false))]))]
+    :el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    delCard(m)]},
  cat(){const m=byId(members,view.id),c=cat(view.cat);if(!m)return [el("p",{class:"note"},"खुल रहा है…")];
   const list=bhajans.filter(b=>b.memberId===m.id&&cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0));
