@@ -16,13 +16,13 @@
 <meta property="og:description" content="Edinburgh Hindu Mandir & Cultural Centre — भजन मंडली">
 <meta property="og:image" content="https://hinalbhogayata-create.github.io/ehmcc-bhajan/img/og.jpg">
 <title>EHMCC भजन टीम</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&family=Yatra+One&family=Noto+Serif+Devanagari:wght@500;700&family=Noto+Sans+Gujarati:wght@500;700&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fffaf3,#170b0a);--card:light-dark(#fff,#24120f);--ink:light-dark(#2a0f0b,#fcefe2);--mut:light-dark(#7d5c50,#c7a898);--line:light-dark(#f1dcc4,#4a2a22);--acc:light-dark(#c2410c,#ff9a4d);--on:light-dark(#fff,#1a0a06);--soft:light-dark(#fdeedb,#351c15);--mar:#6e1423;--gold:#f6b93b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
-header.top{position:sticky;top:0;z-index:6;padding-top:max(8px,env(safe-area-inset-top))!important;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:56px;background:#4a0d17;color:#fff;font:700 19px/1.2 Mukta,sans-serif;--claude-color:#fff;--claude-background:rgba(255,255,255,.14);--claude-font-family:Mukta,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Hind,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+header.top{position:sticky;top:0;z-index:6;padding-top:max(8px,env(safe-area-inset-top))!important;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:56px;background:#4a0d17;color:#fff;font:700 19px/1.2 Hind,sans-serif;--claude-color:#fff;--claude-background:rgba(255,255,255,.14);--claude-font-family:Hind,sans-serif}
 header.top b{flex:1}
 #logo{width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none;background:#fff3e0;display:flex;align-items:center;justify-content:center}#logo img,#logo svg{width:100%;height:100%;object-fit:cover}
 .hs li{margin:4px 0}
@@ -31,50 +31,50 @@ header.top b{flex:1}
 #banner{background:#f7efd9}#banner img{display:block;width:100%;max-width:1100px;height:auto;margin:0 auto}
 main{max-width:760px;margin:0 auto;padding:12px 14px 110px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--mar);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;border:0;background:none;color:#f5d6c0;font:600 15px Mukta,sans-serif;padding:10px 2px 12px;min-height:56px;cursor:pointer}
+nav button{flex:1;border:0;background:none;color:#f5d6c0;font:600 15px Hind,sans-serif;padding:10px 2px 12px;min-height:56px;cursor:pointer}
 nav button svg{display:block;margin:0 auto 2px;width:22px;height:22px}
 nav button.sel{color:var(--gold);box-shadow:inset 0 3px var(--gold)}
-h2{font:400 30px/1.15 "Yatra One",Mukta,serif;color:var(--acc);margin:14px 0 8px}
-h3{font:700 19px Mukta,sans-serif;margin:16px 0 6px}
+h2{font:700 30px/1.15 Hind,sans-serif;color:var(--acc);margin:14px 0 8px}
+h3{font:700 19px Hind,sans-serif;margin:16px 0 6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
-.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--acc);background:var(--acc);color:var(--on);border-radius:12px;padding:9px 14px;min-height:44px;font:600 16px Mukta,sans-serif;cursor:pointer;margin:4px 6px 4px 0}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--acc);background:var(--acc);color:var(--on);border-radius:12px;padding:9px 14px;min-height:44px;font:600 16px Hind,sans-serif;cursor:pointer;margin:4px 6px 4px 0}
 .btn.o{background:none;color:var(--acc)}.btn:disabled{opacity:.5}.btn svg{width:20px;height:20px;flex:none}
 .btn.sm{min-height:36px;padding:4px 10px;font-size:15px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-input[type=text],textarea,select{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Mukta,sans-serif;margin:4px 0}
+input[type=text],textarea,select{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Hind,sans-serif;margin:4px 0}
 textarea{line-height:1.7}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.mem{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 6px 10px;text-align:center;cursor:pointer;color:var(--ink);font:700 17px Mukta,sans-serif}
+.mem{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 6px 10px;text-align:center;cursor:pointer;color:var(--ink);font:700 17px Hind,sans-serif}
 .mem small{display:block;font-weight:400;color:var(--mut);font-size:14px}
-.av{width:84px;height:84px;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font:700 34px Mukta,sans-serif;color:#fff;border:3px solid var(--gold);flex:none}
+.av{width:84px;height:84px;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font:700 34px Hind,sans-serif;color:#fff;border:3px solid var(--gold);flex:none}
 .row{display:flex;gap:12px;align-items:center}.row .av{width:50px;height:50px;font-size:22px;border-width:2px}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0}
 .ptile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:inherit;color:inherit;box-shadow:0 1px 5px #0001;min-width:0}
 .ptile .av{width:76px;height:76px;font-size:30px}.ptile.g .av{border-color:#4f6b2a}.ptile.me{border:2px solid var(--acc)}
 .ptile b{font-size:15px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.cat{border:0;border-radius:16px;padding:16px 14px;text-align:start;color:#fff;cursor:pointer;font:400 22px/1.2 "Yatra One",Mukta,serif;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.cat small{font:600 14px Mukta,sans-serif;opacity:.9}
-.cat .em{position:absolute;right:8px;top:6px;font-size:40px;line-height:1;font-style:normal;filter:drop-shadow(0 2px 3px #0004)}.cat i{position:absolute;right:-8px;bottom:-22px;font:400 74px "Yatra One",serif;opacity:.18;font-style:normal}
+.cat{border:0;border-radius:16px;padding:16px 14px;text-align:start;color:#fff;cursor:pointer;font:700 22px/1.2 Hind,sans-serif;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.cat small{font:600 14px Hind,sans-serif;opacity:.9}
+.cat .em{position:absolute;right:8px;top:6px;font-size:40px;line-height:1;font-style:normal;filter:drop-shadow(0 2px 3px #0004)}.cat.pic i{display:none}.cgrid .cat.pic{min-height:150px}.cat i{position:absolute;right:-8px;bottom:-22px;font:700 74px Hind,sans-serif;opacity:.18;font-style:normal}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
-.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font:600 15px Mukta,sans-serif;cursor:pointer}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font:600 15px Hind,sans-serif;cursor:pointer}
 .chip.sm{min-height:36px;font-size:14px;padding:4px 12px}.chip.sel{background:var(--k,var(--acc));border-color:var(--k,var(--acc));color:#fff}
 .item{cursor:pointer;color:var(--ink);width:100%;text-align:start;font:inherit}
 .item b{display:block;font-size:18px}.item small{color:var(--mut)}
-.no{flex:none;min-width:64px;text-align:center;border-radius:12px;color:#fff;padding:6px 6px;font:700 14px/1.15 Mukta,sans-serif}
+.no{flex:none;min-width:64px;text-align:center;border-radius:12px;color:#fff;padding:6px 6px;font:700 14px/1.15 Hind,sans-serif}
 .no span{display:block;font-size:22px}
-.lyr{touch-action:pan-x pan-y;font:500 var(--fs,22px)/1.75 "Noto Serif Devanagari","Noto Sans Gujarati",serif;white-space:pre-wrap;text-align:center;overflow-wrap:anywhere}
+.lyr{touch-action:pan-x pan-y;font:500 var(--fs,22px)/1.75 "Noto Sans Devanagari","Noto Sans Gujarati",Hind,sans-serif;white-space:pre-wrap;text-align:center;overflow-wrap:anywhere}
 .lyr{text-align:center}
 .verse{margin:12px 0;padding:12px 14px 10px;border-radius:14px;border-inline-start:5px solid color-mix(in srgb,var(--k) 45%,transparent);background:color-mix(in srgb,var(--k) 5%,var(--card))}
 .verse.tek{border-inline-start-color:var(--k);background:color-mix(in srgb,var(--k) 13%,var(--card))}
-.vl{display:inline-block;font:700 12.5px/1.4 Mukta,sans-serif;color:#fff;background:var(--k);border-radius:999px;padding:1px 10px;margin-bottom:4px}
+.vl{display:inline-block;font:700 12.5px/1.4 Hind,sans-serif;color:#fff;background:var(--k);border-radius:999px;padding:1px 10px;margin-bottom:4px}
 .ln{padding:1px 0}.ln.first{font-weight:700;color:color-mix(in srgb,var(--k) 72%,var(--ink))}
 .tek .ln{font-weight:700;color:color-mix(in srgb,var(--k) 72%,var(--ink))}
 .ln.rep{font-style:italic;color:var(--acc)}
 .dd{color:var(--acc);font-weight:700;padding-inline-start:2px}
-.lyr.gu{font-family:"Noto Sans Gujarati",sans-serif}.lyr.ro{font-family:Mukta,sans-serif}
-.ttl{font:700 25px/1.5 "Noto Serif Devanagari","Noto Sans Gujarati",serif;text-align:center;color:var(--acc);margin:4px 0 10px}
-.badge{display:inline-block;color:#fff;border-radius:999px;padding:3px 14px;font:700 16px Mukta,sans-serif}
+.lyr.gu{font-family:"Noto Sans Gujarati",sans-serif}.lyr.ro{font-family:Hind,sans-serif}
+.ttl{font:700 25px/1.5 "Noto Sans Devanagari","Noto Sans Gujarati",Hind,sans-serif;text-align:center;color:var(--acc);margin:4px 0 10px}
+.badge{display:inline-block;color:#fff;border-radius:999px;padding:3px 14px;font:700 16px Hind,sans-serif}
 .note{background:var(--soft);border-radius:12px;padding:9px 13px;font-size:15px;margin:8px 0}
 .live{border:2px solid var(--acc);cursor:pointer;background:var(--soft)}
 .live small{color:var(--acc);font-weight:700}
@@ -82,37 +82,37 @@ label.pick{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:16px}
 label.pick input{width:20px;height:20px;accent-color:var(--acc)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
 .prog{display:flex;align-items:center;gap:10px}
-.prog .n{font:400 26px "Yatra One",serif;color:var(--acc);width:30px;text-align:center;flex:none}
+.prog .n{font:700 26px Hind,sans-serif;color:var(--acc);width:30px;text-align:center;flex:none}
 .prog .t{flex:1}
 .mv{display:flex;flex-direction:column;gap:2px}
 .mv button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;width:40px;height:32px;cursor:pointer}
 .qr,#qr{background:#fff;padding:14px;border-radius:12px;width:230px;max-width:100%;margin:8px auto}#qr svg{width:100%;height:auto;display:block}
 .center{text-align:center}
 .warn{background:#fff1e6;border:2px solid var(--acc);color:#5a1a08}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-size:15px;color:var(--mut)}.stats b{display:block;font:400 30px/1.1 "Yatra One",serif;color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-size:15px;color:var(--mut)}.stats b{display:block;font:700 30px/1.1 Hind,sans-serif;color:var(--acc)}
 .reader{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top) calc(14px + env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}.fback{position:fixed;z-index:31;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));font-size:20px;padding:14px 22px;border-radius:40px;box-shadow:0 4px 14px #0005}.reader .rbar{flex-wrap:wrap}.reader .lyr{font-size:var(--rfs,30px)}.reader .ttl{font-size:calc(var(--rfs,30px)*1.1)}.rback{font-size:19px;padding:10px 18px}.rnav{display:flex;gap:10px;justify-content:space-between;max-width:1100px;margin:24px auto 0}.rnav .btn{flex:1;font-size:18px}
 .rbar{position:sticky;top:0;display:flex;gap:6px;align-items:center;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
 .rbody{max-width:1100px;margin:0 auto;padding-top:10px;touch-action:pan-x pan-y}
 @media (orientation:landscape) and (max-height:540px){#banner{display:none}header.top{min-height:44px;padding:4px 14px}nav button{min-height:44px;padding:4px 2px}nav button svg{display:none}main{max-width:1000px}}
 .bigs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 6px}
 .big{border:0;border-radius:18px;background:var(--k);color:#fff;padding:14px;text-align:start;cursor:pointer;min-height:110px;display:flex;flex-direction:column;gap:2px;font:inherit;box-shadow:0 2px 8px #0002}
-.big svg{width:30px;height:30px;margin-bottom:4px}.big b{font:700 19px/1.2 Mukta,sans-serif}.big small{opacity:.92;font-size:14px;line-height:1.3}
+.big svg{width:30px;height:30px;margin-bottom:4px}.big b{font:700 19px/1.2 Hind,sans-serif}.big small{opacity:.92;font-size:14px;line-height:1.3}
 .faces{display:flex;flex-wrap:wrap;gap:12px}.faces>div{width:74px;text-align:center;font-size:14px;line-height:1.25}.faces .av{width:60px;height:60px;font-size:24px}
 .guestbox{border:2px solid color-mix(in srgb,#4f6b2a 35%,transparent);background:color-mix(in srgb,#4f6b2a 7%,var(--card));margin-top:18px}
 .tsec{margin:10px 0}.tsec .row{margin-bottom:6px}.tline{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:10px 2px;font:inherit;text-align:start;cursor:pointer}
-.tline .n{font:400 22px "Yatra One",serif;color:var(--acc);min-width:28px;text-align:center}.tline b{flex:1;font-weight:600}
+.tline .n{font:700 22px Hind,sans-serif;color:var(--acc);min-width:28px;text-align:center}.tline b{flex:1;font-weight:600}
 .pick{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0}.pick span{flex:1}
 #uil{margin:0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#fff}
-.stick{position:sticky;top:56px;z-index:4;background:var(--bg);margin:0 -2px 6px;padding:4px 2px 0}.ltoast{position:fixed;z-index:40;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,#b3121f,#e0482c);color:#fff;box-shadow:0 6px 20px #0006;animation:tin .3s}.ltoast .dot{background:#fff;color:#b3121f;font:800 12px Mukta,sans-serif;padding:3px 8px;border-radius:20px}@keyframes tin{from{transform:translateY(-30px);opacity:0}}.lvb{background:#fff;color:#b3121f;border:2px solid #b3121f}.lvb.on{background:#b3121f;color:#fff;animation:pl 1.4s infinite}.lbar{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:8px 12px;margin:0 0 6px;background:linear-gradient(90deg,#b3121f,#e0482c);color:#fff;font:inherit;cursor:pointer;box-shadow:0 2px 8px #0003}.lbar small{opacity:.9}.lbar .dot{background:#fff;color:#b3121f;font:800 12px Mukta,sans-serif;padding:3px 8px;border-radius:20px;animation:pl 1.4s infinite}@keyframes pl{50%{opacity:.45}}.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cgrid .cat{min-height:84px;font-size:15px;padding:8px}.cgrid .cat i{font-size:34px}.topbar{display:flex;justify-content:space-between;gap:8px;background:var(--bg);padding:8px 0;margin:-4px 0 6px;border-bottom:1px solid var(--line)}
+.stick{position:sticky;top:56px;z-index:4;background:var(--bg);margin:0 -2px 6px;padding:4px 2px 0}.ltoast{position:fixed;z-index:40;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,#b3121f,#e0482c);color:#fff;box-shadow:0 6px 20px #0006;animation:tin .3s}.ltoast .dot{background:#fff;color:#b3121f;font:800 12px Hind,sans-serif;padding:3px 8px;border-radius:20px}@keyframes tin{from{transform:translateY(-30px);opacity:0}}.lvb{background:#fff;color:#b3121f;border:2px solid #b3121f}.lvb.on{background:#b3121f;color:#fff;animation:pl 1.4s infinite}.lbar{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:8px 12px;margin:0 0 6px;background:linear-gradient(90deg,#b3121f,#e0482c);color:#fff;font:inherit;cursor:pointer;box-shadow:0 2px 8px #0003}.lbar small{opacity:.9}.lbar .dot{background:#fff;color:#b3121f;font:800 12px Hind,sans-serif;padding:3px 8px;border-radius:20px;animation:pl 1.4s infinite}@keyframes pl{50%{opacity:.45}}.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cgrid .cat{min-height:84px;font-size:15px;padding:8px}.cgrid .cat i{font-size:34px}.topbar{display:flex;justify-content:space-between;gap:8px;background:var(--bg);padding:8px 0;margin:-4px 0 6px;border-bottom:1px solid var(--line)}
 .topbar .btn{margin:0;min-height:44px;font-size:16px}
-.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.sum div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;color:var(--mut);font-size:15px}.sum b{display:block;font:400 34px/1.1 "Yatra One",serif;color:var(--acc)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.sum div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;color:var(--mut);font-size:15px}.sum b{display:block;font:700 34px/1.1 Hind,sans-serif;color:var(--acc)}
 .big1{width:100%;justify-content:center;min-height:56px;font-size:19px;border-radius:16px;margin:4px 0 10px}
 .pcard{background:var(--card);border:1px solid var(--line);border-inline-start:6px solid var(--gold);border-radius:18px;padding:12px 14px;margin:12px 0;box-shadow:0 1px 6px #0001}
 .pcard.g{border-inline-start-color:#4f6b2a}.pcard.me{border-color:var(--acc);border-inline-start-color:var(--acc)}
 .phead{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;color:var(--ink);padding:0;font:inherit;text-align:start;cursor:pointer}
-.phead .av{width:72px;height:72px;font-size:30px}.phead b{display:block;font:700 21px/1.25 Mukta,sans-serif}.phead small{color:var(--mut);font-size:15px}
+.phead .av{width:72px;height:72px;font-size:30px}.phead b{display:block;font:700 21px/1.25 Hind,sans-serif}.phead small{color:var(--mut);font-size:15px}
 .phead .go{font-size:34px;color:var(--acc);line-height:1}
-.more{border:0;background:none;color:var(--acc);font:700 16px Mukta,sans-serif;padding:8px 2px 2px;cursor:pointer}
+.more{border:0;background:none;color:var(--acc);font:700 16px Hind,sans-serif;padding:8px 2px 2px;cursor:pointer}
 .today{border:2px solid #0b6e7f;background:color-mix(in srgb,#0b6e7f 7%,var(--card))}
 .sec{display:flex;align-items:center;gap:8px;margin:22px 0 4px}.sec h2{margin:0}
 .sample{font-size:13px;color:var(--mut);text-align:center;margin:4px 0}
@@ -200,7 +200,7 @@ function pinch(node){let d0=0,f0=fs;const dist=t=>Math.hypot(t[0].clientX-t[1].c
  node.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();setFs(f0*dist(e.touches)/d0)}},{passive:false});
  node.addEventListener("touchend",()=>{d0=0},{passive:true});return node}
 let rz=1;try{rz=+localStorage.getItem("ehmccRz")||1}catch(e){}
-function fitSize(t,x){const c=document.createElement("canvas").getContext("2d");c.font='500 100px "Noto Serif Devanagari","Noto Sans Gujarati",serif';
+function fitSize(t,x){const c=document.createElement("canvas").getContext("2d");c.font='500 100px "Noto Sans Devanagari","Noto Sans Gujarati",Hind,sans-serif';
  const w=Math.max(1,...normT(x).split("\n").map(l=>c.measureText(l).width));return Math.max(28,Math.min(80,(Math.min(innerWidth,1100)-40)/w*100))}
 // full-screen singing view: big letters, big back button, next/previous through a list
 function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"dialog","aria-label":"पूरी स्क्रीन भजन"});let base=24;
@@ -411,7 +411,7 @@ function detectCat(t,x){const norm=s=>String(s||"").normalize("NFC").replace(/�
  sc.ram-=Math.min(sc.ram,(sc.hanuman>0?sc.hanuman*.6:0));
  let best="general",bv=0;for(const k in sc)if(sc[k]>bv){bv=sc[k];best=k}return best}
 function catPicker(cur,onPick){const w=el("div",{class:"chips",role:"radiogroup","aria-label":"भजन किसका है"});
- const draw=()=>w.replaceChildren(...TCATS.map(c=>el("button",{class:"chip"+(c.k===cur?" sel":""),style:"--k:"+c.c,role:"radio","aria-checked":String(c.k===cur),onclick:()=>{cur=c.k;onPick(cur);draw()}},c.em+" "+c.s)));draw();return w}
+ const draw=()=>w.replaceChildren(...TCATS.map(c=>el("button",{class:"chip"+(c.k===cur?" sel":""),style:"--k:"+c.c,role:"radio","aria-checked":String(c.k===cur),onclick:()=>{cur=c.k;onPick(cur);draw()}},c.s)));draw();return w}
 
 function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
  const box=el("div",{class:"card"});let mode="sing",ck=startCat||"krishna";
@@ -477,7 +477,9 @@ function progText(){return "🙏 "+L("आज के भजन","Today's bhajans"
 function liveCard(){return null;const lb=live&&byId(bhajans,live),lm=lb&&byId(members,lb.memberId);if(!lb)return null;
  return el("button",{class:"card row live item",onclick:()=>sing(lb.id,todayIds())},avatar(lm),el("div",{style:"flex:1"},el("small",null,"अभी गाया जा रहा है"),el("b",null,(lm?lm.name+" — ":"")+tag(lb)),el("div",null,lb.title)),noBox(lb))}
 
-function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat",style:"background:"+c.c+";padding-top:52px"+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("span",{class:"em","aria-hidden":"true"},c.em),c.s,el("small",null,n+L(" भजन"," bhajans")))}
+const dimg={};
+function dstyle(c){const i=dimg[c.k];return i?"background:linear-gradient(180deg,#0000 35%,"+c.c+"ee 82%),url("+i+") center 18%/cover,"+c.c+";min-height:150px;justify-content:flex-end;text-shadow:0 1px 4px #000a":"background:"+c.c}
+function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c)+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,n+L(" भजन"," bhajans")))}
 function festTile(c){const l=bhajans.filter(b=>b.cat===c.k),n=new Set(l.map(b=>b.memberId)).size;
  return el("button",{class:"cat",style:"background:"+c.c+";min-height:110px",onclick:()=>c.k==="guest"?go("guest"):go("fest",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.n,el("small",null,l.length+L(" भजन · "," bhajans · ")+n+(c.k==="guest"?L(" अतिथि"," guests"):L(" गायक"," singers"))))}
 function qrBox(url){const qr=el("div",{class:"qr"});if(window.qrcode&&url.startsWith("https")){const q=qrcode(0,"M");q.addData(url);q.make();qr.innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true})}else qr.textContent="QR कोड लोड नहीं हुआ";return qr}
@@ -491,7 +493,7 @@ function pcard(m){const l=bhajans.filter(b=>b.memberId===m.id).sort((a,b)=>(b.at
   l.length>3?el("button",{class:"more",onclick:()=>go("folder",{id:m.id})},L("सभी "+l.length+" भजन देखें →","See all "+l.length+" bhajans →")):null,
   !l.length?el("p",{style:"margin:8px 0 0;color:var(--mut)"},L("अभी कोई भजन नहीं जोड़ा।","No bhajans added yet.")):null)}
 const pages={
- gate(){const pw=el("input",{type:"password",id:"pw",autocomplete:"current-password",placeholder:"टीम पासवर्ड",style:"width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Mukta,sans-serif;margin:4px 0"});
+ gate(){const pw=el("input",{type:"password",id:"pw",autocomplete:"current-password",placeholder:"टीम पासवर्ड",style:"width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Hind,sans-serif;margin:4px 0"});
   const enter=async()=>{const v=pw.value;if(!v.trim())return alertBox("पासवर्ड लिखें।");
    if(!db)return alertBox(dbErr||"अभी डेटा से नहीं जुड़ पाए — इंटरनेट देखें।");try{await db.doc("teamKeys/"+uid).set({pw:v.trim(),at:Date.now()})}catch(e){pw.value="";return alertBox(e&&e.code==="permission-denied"?"पासवर्ड गलत है। आयोजक से सही पासवर्ड लें।":"अभी जाँच नहीं हो पाई — इंटरनेट देखें।")}
    setRole("team");go(myMember()?"home":"join")};
@@ -538,23 +540,23 @@ const pages={
   return [el("div",{class:"card center"},(()=>{const a=avatar(m);a.style.cssText+=";width:80px;height:80px;font-size:34px";return a})(),el("h2",{class:"uc",style:"margin:4px 0 0"},m.name),el("p",{style:"margin:2px 0 6px;color:var(--mut)"},list.length+L(" भजन"," bhajans")),
     canManage(m)?el("button",{class:"btn o sm",onclick:()=>go("join",{edit:m.id})},"नाम / फ़ोटो बदलें"):el("p",{class:"sample"},L("🔒 आप पढ़ और शेयर कर सकते हैं, बदल नहीं सकते","🔒 You can read and share, but not change"))),
    groups.length?[el("h3",{style:"margin:16px 0 8px"},L("📁 देवता के हिसाब से फ़ोल्डर","📁 Folders by deity")),
-    el("div",{class:"cgrid"},groups.map(([c,l])=>el("button",{class:"cat",style:"background:"+c.c+";padding-top:52px",onclick:()=>go("cat",{id:m.id,cat:c.k})},el("span",{class:"em","aria-hidden":"true"},c.em),c.s,el("small",{style:"font-size:17px;font-weight:800"},l.length+L(" भजन"," bhajans")))))]:el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
+    el("div",{class:"cgrid"},groups.map(([c,l])=>el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c),onclick:()=>go("cat",{id:m.id,cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",{style:"font-size:17px;font-weight:800"},l.length+L(" भजन"," bhajans")))))]:el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    owns(m)&&isTeam()&&!m.guest&&(view.pick?tickList(m,()=>go("prog")):el("button",{class:"btn",style:"width:100%;background:#2e7d32;border-color:#2e7d32",onclick:()=>{view={...view,pick:1};render(true)}},L("✅ आज के भजन चुनें","✅ Choose today's bhajans"))),
-   canManage(m)&&el("details",{class:"card",style:"border:2px solid var(--acc)",...(view.add||!list.length?{open:""}:{})},el("summary",{style:"cursor:pointer;font:700 19px Mukta,sans-serif;color:var(--acc)"},L("+ नया भजन जोड़ें","+ Add a new bhajan")),addPanel(m)),
-   groups.length&&el("details",{class:"card",style:"margin-top:12px"},el("summary",{style:"cursor:pointer;font-weight:700"},L("सभी "+list.length+" भजन एक साथ देखें","See all "+list.length+" bhajans together")),groups.map(([c,l])=>[el("h3",{style:"color:"+c.c+";margin-top:14px"},c.em+" "+c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b,false))])),
+   canManage(m)&&el("details",{class:"card",style:"border:2px solid var(--acc)",...(view.add||!list.length?{open:""}:{})},el("summary",{style:"cursor:pointer;font:700 19px Hind,sans-serif;color:var(--acc)"},L("+ नया भजन जोड़ें","+ Add a new bhajan")),addPanel(m)),
+   groups.length&&el("details",{class:"card",style:"margin-top:12px"},el("summary",{style:"cursor:pointer;font-weight:700"},L("सभी "+list.length+" भजन एक साथ देखें","See all "+list.length+" bhajans together")),groups.map(([c,l])=>[el("h3",{style:"color:"+c.c+";margin-top:14px"},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b,false))])),
    delCard(m)]},
  cat(){const m=byId(members,view.id),c=cat(view.cat);if(!m)return [el("p",{class:"note"},"खुल रहा है…")];
   const list=bhajans.filter(b=>b.memberId===m.id&&cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0));
   return [
-   el("div",{class:"card row",style:"background:"+c.c+";color:#fff;border:0"},avatar(m),el("div",null,el("h2",{style:"color:#fff;margin:0"},c.em+" "+c.n),el("div",null,m.name+" · "+list.length+L(" भजन"," bhajans")))),
+   el("div",{class:"card row",style:"background:"+c.c+";color:#fff;border:0"},avatar(m),el("div",null,el("h2",{style:"color:#fff;margin:0"},c.n),el("div",null,m.name+" · "+list.length+L(" भजन"," bhajans")))),
    list.length?list.map(b=>bhajanRow(b,false)):el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    canManage(m)&&addPanel(m,c.k)]},
  all(){const box=el("div");let ck=view.cat||"";const q=el("input",{type:"text",placeholder:"भजन, नंबर या गायक खोजें",id:"q","aria-label":"खोजें"});
   const chips=el("div",{class:"chips",style:"flex-wrap:wrap"});const h=el("h2",null);
-  const drawChips=()=>chips.replaceChildren(el("button",{class:"chip"+(!ck?" sel":""),onclick:()=>{ck="";view.cat="";try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},"सभी"),...CATS.map(c=>el("button",{class:"chip"+(ck===c.k?" sel":""),style:"--k:"+c.c,onclick:()=>{ck=c.k;view.cat=ck;try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},c.em+" "+c.n+" ("+bhajans.filter(b=>cat(b.cat).k===c.k).length+")")));
-  const fill=()=>{h.textContent=ck?cat(ck).em+" "+cat(ck).n:L("सभी भजन","All bhajans");const s=q.value.trim().toLowerCase();const r=bhajans.filter(b=>(!ck||cat(b.cat).k===ck)&&(tag(b)+" "+b.no+" "+b.title+" "+b.text+" "+((byId(members,b.memberId)||{}).name||"")).toLowerCase().includes(s));
+  const drawChips=()=>chips.replaceChildren(el("button",{class:"chip"+(!ck?" sel":""),onclick:()=>{ck="";view.cat="";try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},"सभी"),...CATS.map(c=>el("button",{class:"chip"+(ck===c.k?" sel":""),style:"--k:"+c.c,onclick:()=>{ck=c.k;view.cat=ck;try{history.replaceState({v:view},"")}catch(e){}drawChips();fill()}},c.n+" ("+bhajans.filter(b=>cat(b.cat).k===c.k).length+")")));
+  const fill=()=>{h.textContent=ck?cat(ck).n:L("सभी भजन","All bhajans");const s=q.value.trim().toLowerCase();const r=bhajans.filter(b=>(!ck||cat(b.cat).k===ck)&&(tag(b)+" "+b.no+" "+b.title+" "+b.text+" "+((byId(members,b.memberId)||{}).name||"")).toLowerCase().includes(s));
    const groups=CATS.map(c=>[c,r.filter(b=>cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0))]).filter(g=>g[1].length);
-   box.replaceChildren(...(groups.length?groups.flatMap(([c,l])=>[el("h3",{style:"color:"+c.c},c.em+" "+c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b))]):[el("p",{class:"note"},"कोई भजन नहीं मिला।")]))};
+   box.replaceChildren(...(groups.length?groups.flatMap(([c,l])=>[el("h3",{style:"color:"+c.c},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b))]):[el("p",{class:"note"},"कोई भजन नहीं मिला।")]))};
   q.oninput=fill;drawChips();fill();return [h,q,chips,box]},
  bhajan(){const b=byId(bhajans,view.id);if(!b)return [el("p",{class:"note"},"यह भजन उपलब्ध नहीं है।")];const m=byId(members,b.memberId),c=cat(b.cat);
   const title=el("div",{class:"ttl"},b.title),lyr=el("div",{class:"lyr"}),msg=el("div",{role:"status"});let cur=b.text;paintLyr(lyr,cur,c.c);
@@ -600,6 +602,9 @@ const pages={
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:var(--acc)"},"भजन टीम"),el("p",null,"टीम के नए सदस्य स्कैन करें → पासवर्ड डालें → अपनी फ़ोटो और नाम से प्रोफ़ाइल बनाएँ"),qrBox(tl),c1),
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:#4f6b2a"},"अतिथि / Guest"),el("p",null,"अतिथि स्कैन करें → बिना पासवर्ड अतिथि भजन में अपना भजन डालें"),qrBox(gl),c2)),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"टीम पासवर्ड"),el("p",{style:"margin:0"},"टीम पासवर्ड बदलना हो तो नया लिखें (पुराने सदस्य अंदर ही रहेंगे):"),el("label",{for:"np"},"नया पासवर्ड"),np,sp),
+   admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"🖼️ भगवान जी के फ़ोल्डर की तस्वीरें"),el("p",{class:"sample"},"हर फ़ोल्डर पर भगवान जी की तस्वीर लगाएँ। फ़ोन की गैलरी से अच्छी, साफ़ तस्वीर चुनें। सभी सदस्यों को यही दिखेगी।"),
+   el("div",{class:"cgrid"},CATS.filter(c=>!c.f).map(c=>{const fi=el("input",{type:"file",accept:"image/*",hidden:""});fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(!f)return;try{const cv=await shrink(f,640);await db.doc("config/deity_"+c.k).set({img:cv.toDataURL("image/jpeg",.8),at:Date.now()});alertBox(c.n+" की तस्वीर लग गई ✓")}catch(e){alertBox("तस्वीर सेव नहीं हुई।")}};
+    return el("div",null,el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c),onclick:()=>fi.click()},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,dimg[c.k]?"✓ बदलें":"📷 तस्वीर लगाएँ")),fi,dimg[c.k]?el("button",{class:"btn o sm",style:"width:100%;margin-top:4px",onclick:async()=>{await db.doc("config/deity_"+c.k).delete();alertBox("तस्वीर हटा दी।")}},"हटाएँ"):"")}))),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"आयोजक के लिए"),el("p",null,"मंदिर का अपना बैनर लगाएँ — ऊपर की तस्वीर बदल जाएगी।"),el("button",{class:"btn o",onclick:()=>bf.click()},...ico("gal","बैनर बदलें")),bf,el("button",{class:"btn o",onclick:()=>lf.click()},...ico("gal","लोगो लगाएँ")),lf),
    hsCard(),
    adminCard()]}
@@ -607,7 +612,7 @@ const pages={
 
 function adminCard(){if(admin)return el("div",{class:"card"},el("b",null,"आप आयोजक (Admin) के रूप में खुले हैं"),el("p",{style:"margin:4px 0"},"आप किसी का भी भजन / फ़ोल्डर सुधार या हटा सकते हैं, पासवर्ड, बैनर और लोगो बदल सकते हैं।"),
   el("button",{class:"btn o sm",onclick:async()=>{try{await db.doc("adminKeys/"+uid).delete()}catch(e){}admin=false;render(true)}},"Admin से बाहर निकलें"));
- const ap=el("input",{type:"password",id:"ap",placeholder:"आयोजक पासवर्ड",style:"width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Mukta,sans-serif;margin:4px 0"});
+ const ap=el("input",{type:"password",id:"ap",placeholder:"आयोजक पासवर्ड",style:"width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Hind,sans-serif;margin:4px 0"});
  const go2=async()=>{if(!db)return alertBox(dbErr||"डेटा से नहीं जुड़े।");try{await db.doc("adminKeys/"+uid).set({pw:ap.value.trim(),at:Date.now()})}catch(e){ap.value="";return alertBox(e&&e.code==="permission-denied"?"आयोजक पासवर्ड गलत है।":"अभी जाँच नहीं हो पाई — इंटरनेट देखें।")}admin=true;render(true)};
  ap.onkeydown=e=>{if(e.key==="Enter")go2()};
  return el("details",{class:"card"},el("summary",{style:"cursor:pointer;font-weight:700"},"आयोजक (Admin)"),el("p",{style:"margin:6px 0"},"सिर्फ़ आयोजक के लिए — टीम पासवर्ड, बैनर, लोगो बदलने और किसी का भी भजन सुधारने के लिए।"),el("label",{for:"ap"},"आयोजक पासवर्ड"),ap,el("button",{class:"btn",onclick:go2},"खोलें"))}
@@ -665,6 +670,7 @@ render(true);
   db.doc("live/now").onSnapshot(x=>{const d=x.exists?x.data():{};liveRaw=d.bhajanId||null;liveAt=d.at||0;liveTick(true)},()=>{});
   db.doc("program/today").onSnapshot(x=>{const d=x.exists?x.data():{};prog=[...(d.ids||[])];progDay=d.day||"";progStart=d.start||0;render()},()=>{});
   db.doc("config/banner").onSnapshot(x=>{if(x.exists)setBanner(x.data().img)},()=>{});
+  CATS.filter(c=>!c.f).forEach(c=>db.doc("config/deity_"+c.k).onSnapshot(x=>{const i=x.exists?x.data().img:"";if(i&&/^data:image\/jpeg;base64,/.test(i))dimg[c.k]=i;else delete dimg[c.k];render()},()=>{}));
   db.doc("config/logo").onSnapshot(x=>{if(x.exists)setLogo(x.data().img)},()=>{});}
  render(true);
  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
