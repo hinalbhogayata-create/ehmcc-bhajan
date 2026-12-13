@@ -29,29 +29,28 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
 // Opening intro: logo + instruments slowly flying in. Shown once each time the app is opened; tap to skip.
 (function(){try{if(sessionStorage.getItem("ehmccIntro"))return;sessionStorage.setItem("ehmccIntro","1")}catch(e){}
  const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
- const css=`#intro{position:fixed;inset:0;z-index:100;overflow:hidden;background:radial-gradient(circle at 50% 42%,#ffb45a 0,#e0661a 18%,#9c2a14 45%,#4a0d17 80%);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .8s ease}
+ const css=`#intro{position:fixed;inset:0;z-index:100;overflow:hidden;background:#fffaf3;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .8s ease}
 #intro.out{opacity:0;pointer-events:none}
-#intro .rays{position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(#fff2 0 4deg,#fff0 4deg 15deg);animation:irot 40s linear infinite;mask:radial-gradient(circle,#000 10%,#0000 55%);-webkit-mask:radial-gradient(circle,#000 10%,#0000 55%)}
 #intro .ctr{position:relative;z-index:2;text-align:center;color:#fff;transform:translateY(-4vh)}
-#intro .lg{width:min(44vw,210px);height:min(44vw,210px);border-radius:50%;background:#fff;box-shadow:0 0 0 6px #f6b93b,0 0 50px 14px #ffd27a;animation:ilogo 1.6s cubic-bezier(.2,.8,.2,1) both}
-#intro h1{margin:18px 0 2px;font:700 clamp(28px,8vw,44px)/1.15 Hind,"Noto Sans Devanagari",sans-serif;text-shadow:0 2px 10px #0006;animation:ifade 1.2s .9s both}
-#intro p{margin:0;font:500 clamp(14px,3.8vw,18px)/1.35 Hind,sans-serif;color:#ffe9c7;animation:ifade 1.2s 1.3s both}
-#intro .i{position:absolute;z-index:1;filter:drop-shadow(0 6px 10px #0006);animation:ifly 2.8s cubic-bezier(.22,.8,.3,1) both,ibob 3.2s ease-in-out infinite alternate;animation-delay:var(--d),calc(var(--d) + 2.8s)}
+#intro .lg{width:min(44vw,210px);height:min(44vw,210px);border-radius:50%;background:#fff;box-shadow:0 0 0 3px #f6b93b,0 6px 18px #7a2e0822;animation:ilogo 1.6s cubic-bezier(.2,.8,.2,1) both}
+#intro h1{color:#8e1b2a;margin:18px 0 2px;font:700 clamp(28px,8vw,44px)/1.15 Hind,"Noto Sans Devanagari",sans-serif;animation:ifade 1.2s .9s both}
+#intro p{margin:0;font:500 clamp(14px,3.8vw,18px)/1.35 Hind,sans-serif;color:#7d5c50;animation:ifade 1.2s 1.3s both}
+#intro .i{position:absolute;z-index:1;filter:drop-shadow(0 3px 5px #0002);animation:ifly 2.8s cubic-bezier(.22,.8,.3,1) both,ibob 3.2s ease-in-out infinite alternate;animation-delay:var(--d),calc(var(--d) + 2.8s)}
 #intro .i svg{width:100%;height:auto;display:block}
-#intro .n{position:absolute;z-index:1;color:#ffe3a6;font-size:26px;opacity:0;animation:inote 4s linear infinite;animation-delay:var(--d)}
-#intro .skip{position:absolute;z-index:3;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:500 14px Hind,sans-serif;color:#ffe9c7cc;animation:ifade 1s 2s both}
+#intro .n{position:absolute;z-index:1;color:#e0a04a;font-size:22px;opacity:0;animation:inote 4s linear infinite;animation-delay:var(--d)}
+#intro .skip{position:absolute;z-index:3;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:500 14px Hind,sans-serif;color:#7d5c50aa;animation:ifade 1s 2s both}
 @keyframes ilogo{from{transform:scale(.3) rotate(-90deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes ifade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes ifly{from{transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(.5);opacity:0}to{transform:rotate(var(--r));opacity:1}}
 @keyframes ibob{from{translate:0 0}to{translate:0 -10px}}
 @keyframes inote{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-38vh) translateX(20px) rotate(20deg)}}
-@keyframes irot{to{transform:rotate(360deg)}}`;
- const P=[["tabla",3,9,"30vw",-10,"-60vw","-40vh",-80,.2],["harmonium",64,8,"33vw",8,"60vw","-40vh",70,.45],["bansuri",27,73,"44vw",-14,"-70vw","10vh",-40,.7],["manjira",2,59,"25vw",-8,"-60vw","0vh",-120,.95],["dholak",70,60,"28vw",10,"60vw","0vh",120,1.15],["bell",8,80,"17vw",-6,"-50vw","40vh",-60,1.35],["shankh",72,80,"24vw",12,"60vw","40vh",90,1.55],["damru",44,1,"13vw",0,"0vw","-50vh",180,1.75]];
+`;
+ const P=[["tabla",8,12,"30vw",-10,"-60vw","-40vh",-80,.2],["harmonium",70,12,"33vw",8,"60vw","-40vh",70,.45],["bansuri",34,77,"44vw",-14,"-70vw","10vh",-40,.7],["manjira",8,66,"25vw",-8,"-60vw","0vh",-120,.95],["dholak",72,66,"28vw",10,"60vw","0vh",120,1.15],["bell",14,86,"17vw",-6,"-50vw","40vh",-60,1.35],["shankh",72,86,"24vw",12,"60vw","40vh",90,1.55],["damru",46,6,"13vw",0,"0vw","-50vh",180,1.75]];
  const st=document.createElement("style");st.textContent=css;document.head.append(st);
  const ov=document.createElement("div");ov.id="intro";ov.setAttribute("role","presentation");
- ov.innerHTML='<div class="rays"></div>'+P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${w},${parseFloat(w)*5.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d}s">${INST[k]}</div>`).join("")+
+ ov.innerHTML=P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${parseFloat(w)*.6}vw,${parseFloat(w)*3.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d}s">${INST[k]}</div>`).join("")+
   ["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
-  '<div class="ctr"><img class="lg" src="img/icon-512.png" alt="EHMCC"><h1>EHMCC भजन टीम</h1><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p><p style="margin-top:6px;color:#fff">🙏 जय श्री राम · जय श्री कृष्ण 🙏</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
+  '<div class="ctr"><img class="lg" src="img/icon-512.png" alt="EHMCC"><h1>EHMCC भजन टीम</h1><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p><p style="margin-top:6px;color:#c2410c">🙏 जय श्री राम · जय श्री कृष्ण 🙏</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
  const go=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),900)};
  ov.addEventListener("click",go);setTimeout(go,rm?1500:4800);
  (document.body||document.documentElement).append(ov)})();
