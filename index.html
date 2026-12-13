@@ -49,11 +49,11 @@ textarea{line-height:1.7}
 .av{width:84px;height:84px;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font:700 34px Hind,sans-serif;color:#fff;border:3px solid var(--gold);flex:none}
 .row{display:flex;gap:12px;align-items:center}.row .av{width:50px;height:50px;font-size:22px;border-width:2px}
 .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:8px 0}@media(min-width:620px){.pgrid{grid-template-columns:repeat(3,1fr)}}
-.ptile{background:linear-gradient(160deg,hsl(var(--h) 70% 96%),hsl(var(--h) 60% 88%));border:1px solid hsl(var(--h) 45% 80%);border-radius:20px;padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:inherit;color:inherit;box-shadow:0 1px 5px #0001;min-width:0}
+.ptile{background:linear-gradient(160deg,light-dark(hsl(var(--h) 70% 96%),hsl(var(--h) 35% 22%)),light-dark(hsl(var(--h) 60% 88%),hsl(var(--h) 40% 14%)));border:1px solid light-dark(hsl(var(--h) 45% 80%),hsl(var(--h) 35% 32%));border-radius:20px;padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:inherit;color:inherit;box-shadow:0 1px 5px #0001;min-width:0}
 .ptile .av{width:100%;height:auto;aspect-ratio:1;border-radius:16px;font-size:64px;border:3px solid #fff;box-shadow:0 4px 14px #0003}.ptile.me{box-shadow:0 0 0 3px var(--acc)}.ptile.g .av{border-color:#4f6b2a}.ptile.me{border:2px solid var(--acc)}
 .bigav{width:min(50vw,200px)!important;height:auto!important;aspect-ratio:1;border-radius:24px!important;font-size:90px!important;border:4px solid #fff!important;box-shadow:0 0 0 3px var(--gold),0 8px 24px #0003;cursor:zoom-in}
 .zoomp{position:fixed;inset:0;z-index:60;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:22px}.zoomp img{width:min(92vw,560px);aspect-ratio:1;object-fit:cover;border-radius:24px}
-.ptile b{font-size:18px;line-height:1.2;color:hsl(var(--h) 60% 22%);text-align:center;overflow-wrap:anywhere}
+.ptile b{font-size:18px;line-height:1.2;color:light-dark(hsl(var(--h) 60% 22%),hsl(var(--h) 80% 88%));text-align:center;overflow-wrap:anywhere}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .cat{border:0;border-radius:16px;padding:16px 14px;text-align:start;color:#fff;cursor:pointer;font:700 22px/1.2 Hind,sans-serif;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .cat small{font:600 14px Hind,sans-serif;opacity:.9}
@@ -92,7 +92,7 @@ label.pick input{width:20px;height:20px;accent-color:var(--acc)}
 .center{text-align:center}
 .warn{background:#fff1e6;border:2px solid var(--acc);color:#5a1a08}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-size:15px;color:var(--mut)}.stats b{display:block;font:700 30px/1.1 Hind,sans-serif;color:var(--acc)}
-.reader{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top) calc(14px + env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}.fback{position:fixed;z-index:31;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));font-size:20px;padding:14px 22px;border-radius:40px;box-shadow:0 4px 14px #0005}.reader .rbar{flex-wrap:wrap}.reader .lyr{font-size:var(--rfs,30px)}.reader .ttl{font-size:calc(var(--rfs,30px)*1.1)}.rback{font-size:19px;padding:10px 18px}.rnav{display:flex;gap:10px;justify-content:space-between;max-width:1100px;margin:24px auto 0}.rnav .btn{flex:1;font-size:18px}
+.reader{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top) calc(14px + env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}.fback{position:fixed;z-index:31;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));font-size:20px;padding:14px 22px;border-radius:40px;box-shadow:0 4px 14px #0005}.reader .rbar{flex-wrap:wrap}.reader .lyr{font-size:var(--rfs,30px)}.reader .ttl{font-size:calc(var(--rfs,30px)*1.1)}.rback{font-size:15px;padding:4px 12px;min-height:36px;border-radius:999px;margin:0}.rnav{display:flex;gap:10px;justify-content:space-between;max-width:1100px;margin:24px auto 0}.rnav .btn{flex:1;font-size:18px}
 .rbar{position:sticky;top:0;display:flex;gap:6px;align-items:center;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
 .rbody{max-width:1100px;margin:0 auto;padding-top:10px;touch-action:pan-x pan-y}
 @media (orientation:landscape) and (max-height:540px){#banner{display:none}header.top{min-height:44px;padding:4px 14px}nav button{min-height:44px;padding:4px 2px}nav button svg{display:none}main{max-width:1000px}}
@@ -115,7 +115,7 @@ label.pick input{width:20px;height:20px;accent-color:var(--acc)}
 .phead .av{width:72px;height:72px;font-size:30px}.phead b{display:block;font:700 21px/1.25 Hind,sans-serif}.phead small{color:var(--mut);font-size:15px}
 .phead .go{font-size:34px;color:var(--acc);line-height:1}
 .more{border:0;background:none;color:var(--acc);font:700 16px Hind,sans-serif;padding:8px 2px 2px;cursor:pointer}
-.nit{width:100%;text-align:start;border:2px solid #a3410f;background:color-mix(in srgb,#a3410f 8%,var(--card));color:#7a2e08}
+.nit{width:100%;text-align:start;border:2px solid #a3410f;background:color-mix(in srgb,#a3410f 8%,var(--card));color:light-dark(#7a2e08,#ffc58f)}
 .nno{display:grid;place-items:center;min-width:44px;height:44px;border-radius:50%;background:#a3410f;color:#fff;font:700 20px Hind,sans-serif}
 .today{border:2px solid #0b6e7f;background:color-mix(in srgb,#0b6e7f 7%,var(--card))}
 .sec{display:flex;align-items:center;gap:8px;margin:22px 0 4px}.sec h2{margin:0}
@@ -232,11 +232,11 @@ function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"
  async function applyLang(){const b=findB(curId());if(!b)return;const k=cat(b.cat).c,pl=!!b.nitya;if(rl==="hi"){show(b.title,b.text,k,false,pl);return}
   body.replaceChildren(el("p",{class:"note"},L("भाषा बदल रहे हैं…","Changing language…")));const want=rl,id=b.id;
   try{const r=await translated(b,want);if(want!==rl||curId()!==id)return;show(r.title,r.text,k,true,pl)}catch(e){if(want!==rl)return;show(b.title,b.text,k,false,pl);body.prepend(el("p",{class:"note"},e.user||L("भाषा नहीं बदल सकी — इंटरनेट देखें।","Could not change language — check internet.")))}}
- let popped=false;const close=()=>{if(!ov.isConnected)return;ov.remove();fb.remove();awake(view.p==="bhajan");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!popped){try{history.back()}catch(e){}}};
- ov._close=()=>{popped=true;close()};const fb=el("button",{class:"btn fback",onclick:()=>close()},L("← वापस","← Back"));
- ov.append(el("div",{class:"rbar"},el("button",{class:"btn rback",onclick:close},L("← वापस","← Back")),el("span",{style:"flex:1;text-align:center;white-space:nowrap"},list&&list.length>1?pos:""),lbtn,more&&!findB(more).nitya?el("button",{class:"btn o sm",onclick:()=>{const id=list?list[idx]:more;popped=true;close();view={p:"bhajan",id};try{history.replaceState({v:view},"")}catch(e){}render(true);scrollTo(0,0)}},L("✏️ एडिट / शेयर","✏️ Edit / Share")):"",el("button",{class:"btn o sm","aria-label":"अक्षर छोटे",onclick:()=>zoom(.88)},"अ−"),el("button",{class:"btn o sm","aria-label":"अक्षर बड़े",onclick:()=>zoom(1.14)},"अ+")),
+ let popped=false;const close=()=>{if(!ov.isConnected)return;ov.remove();awake(view.p==="bhajan");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!popped){try{history.back()}catch(e){}}};
+ ov._close=()=>{popped=true;close()};
+ ov.append(el("div",{class:"rbar"},el("button",{class:"btn o rback",onclick:close,"aria-label":L("वापस","Back")},L("← वापस","← Back")),el("span",{style:"flex:1;text-align:center;white-space:nowrap"},list&&list.length>1?pos:""),lbtn,more&&!findB(more).nitya?el("button",{class:"btn o sm",onclick:()=>{const id=list?list[idx]:more;popped=true;close();view={p:"bhajan",id};try{history.replaceState({v:view},"")}catch(e){}render(true);scrollTo(0,0)}},L("✏️ एडिट / शेयर","✏️ Edit / Share")):"",el("button",{class:"btn o sm","aria-label":"अक्षर छोटे",onclick:()=>zoom(.88)},"अ−"),el("button",{class:"btn o sm","aria-label":"अक्षर बड़े",onclick:()=>zoom(1.14)},"अ+")),
   pinch(body),list&&list.length>1?el("div",{class:"rnav"},prev,next):"");ov.querySelector(".rbar").append(lch);
- document.querySelectorAll(".reader,.fback").forEach(r=>r.remove());ov.append(fb);document.body.append(ov);ov.tabIndex=-1;ov.focus();ov.onkeydown=e=>{if(e.key==="Escape")close();if(list&&e.key==="ArrowRight"&&idx<list.length-1)open(idx+1);if(list&&e.key==="ArrowLeft"&&idx>0)open(idx-1)};
+ document.querySelectorAll(".reader").forEach(r=>r.remove());document.body.append(ov);ov.tabIndex=-1;ov.focus();ov.onkeydown=e=>{if(e.key==="Escape")close();if(list&&e.key==="ArrowRight"&&idx<list.length-1)open(idx+1);if(list&&e.key==="ArrowLeft"&&idx>0)open(idx-1)};
  try{history.pushState({v:view,rd:1},"")}catch(e){}
  drawL();if(list)open(idx||0);else if(more)applyLang();else{lch.hidden=true;show(t,x,k,ro)}lv();awake(true);if(ui==="en")trNode(ov);
  try{ov.requestFullscreen&&ov.requestFullscreen().catch(()=>{})}catch(e){}}
@@ -586,7 +586,7 @@ const pages={
    me&&isTeam()&&el("button",{class:"card row item",style:"width:100%;border:2px solid var(--acc)",onclick:()=>go("folder",{id:me.id})},avatar(me),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:20px"},L("📁 मेरे भजन","📁 My bhajans")),el("small",null,L("देवता के हिसाब से फ़ोल्डर — ","Folders by deity — ")+bhajans.filter(b=>b.memberId===me.id).length+L(" भजन"," bhajans"))),el("span",{style:"font-size:26px"},"›")),
    isTeam()?(me?el("button",{class:"btn big1",onclick:()=>go("folder",{id:me.id,add:1})},L("+ मेरा नया भजन जोड़ें","+ Add my new bhajan")):el("button",{class:"btn big1",onclick:()=>go("join")},L("+ अपनी प्रोफ़ाइल बनाएँ","+ Create your profile")))
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
-   el("button",{class:"card item today",onclick:()=>go("prog")},el("b",{style:"display:block;font-size:19px;margin-bottom:6px;color:#0b6e7f"},L("🎶 आज के भजन — ","🎶 Today's bhajans — ")+tp.length),
+   el("button",{class:"card item today",onclick:()=>go("prog")},el("b",{style:"display:block;font-size:19px;margin-bottom:6px;color:light-dark(#0b6e7f,#7fd6e3)"},L("🎶 आज के भजन — ","🎶 Today's bhajans — ")+tp.length),
     tSing.length?el("div",{class:"faces"},tSing.map(m=>el("div",null,avatar(m),el("div",{class:"uc"},m.name)))):el("small",{style:"color:var(--mut)"},L("आज क्या गाएँगे? यहाँ दबाकर अपने भजन चुनें","What will you sing today? Tap here to choose your bhajans"))),
    nityaCard(),
    el("div",{class:"sec"},el("h2",null,L("🙏 भजन गाने वाले सदस्य","🙏 Bhajan singers"))),
@@ -615,10 +615,7 @@ const pages={
    canManage(m)&&addPanel(m,c.k)]},
  nitya(){const row=b=>el("button",{class:"card row item",style:"width:100%;text-align:start",onclick:()=>sing(b.id)},el("span",{class:"nno"},b.sk?b.id.slice(4):"ॐ"),el("div",{style:"flex:1"},el("b",{style:"display:block;font-size:19px"},b.sk?L(b.sub,b.subE):L(b.title,b.en)),el("small",{style:"color:var(--mut)"},b.sk?L("सुंदर कांड","Sundar Kand"):b.sub)),el("span",{style:"font-size:24px"},"⛶"));
   return [el("div",{class:"card center",style:"background:#a3410f;color:#fff;border:0"},el("h2",{style:"color:#fff;margin:4px 0"},L("📿 नित्य स्तुति","📿 Nitya Stuti")),el("div",null,L("मंदिर में रोज़ गाई जाने वाली स्तुतियाँ","Prayers sung daily at the Mandir"))),
-   NIT.filter(b=>!b.sk).map(row),
-   el("h3",{style:"margin:18px 0 6px;color:#a3410f"},L("📖 संपूर्ण सुंदर कांड (6 भाग)","📖 Complete Sundar Kand (6 parts)")),
-   el("p",{class:"note",style:"margin:0 0 8px"},L("एक भाग खोलें — नीचे 'अगला' दबाकर पूरा पाठ आगे पढ़ते जाएँ।","Open a part — press 'Next' at the bottom to continue the full path.")),
-   NIT.filter(b=>b.sk).map(row),
+   NIT.map(row),
    el("p",{class:"sample",style:"margin-top:14px"},L("🔒 यह पाठ गीता प्रेस के अनुसार मिलाया गया है — इसे कोई बदल नहीं सकता।","🔒 Text checked against the Gita Press edition — no one can change it."))]},
  all(){const box=el("div");let ck=view.cat||"";const q=el("input",{type:"text",placeholder:"भजन, नंबर या गायक खोजें",id:"q","aria-label":"खोजें"});
   const chips=el("div",{class:"chips",style:"flex-wrap:wrap"});const h=el("h2",null);
