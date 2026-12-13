@@ -310,9 +310,41 @@ const toRoman=t=>t.split("\n").map(l=>l.replace(/[ऀ-ॿ]+/g,w=>/^[।॥]+$/.t
 let tessW=null;
 function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function ocr(images,say){if(!window.Tesseract){say("फ़ोटो पढ़ने का हिस्सा लोड हो रहा है (पहली बार थोड़ा समय लगेगा)…");try{await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js")}catch(e){throw{user:"फ़ोटो पढ़ने का हिस्सा लोड नहीं हुआ। इंटरनेट देखें, या बोल पेस्ट करें।"}}}
- if(!tessW){say("हिंदी/गुजराती अक्षर पहचानना सीख रहे हैं…");tessW=await Tesseract.createWorker(["hin","guj","eng"])}
- let all=[];for(let i=0;i<images.length;i++){say(L("पन्ना ","Page ")+(i+1)+"/"+images.length+L(" पढ़ रहे हैं…"," – reading…"));const r=await tessW.recognize(images[i]);all.push(r.data.text||"")}
+ let all=[],lg="";for(let i=0;i<images.length;i++){say(L("पन्ना ","Page ")+(i+1)+"/"+images.length+L(" पढ़ रहे हैं…"," – reading…"));
+  const img=await prepImg(images[i]);
+  // 1st pass: find out which script the page is in
+  if(lg){await tessLang(lg,say);all.push(cleanOcr((await tessW.recognize(img)).data,lg));continue}
+  await tessLang("hin+guj+eng",say);const r1=(await tessW.recognize(img)).data;
+  const t1=r1.text||"",G=(t1.match(/[઀-૿]/g)||[]).length,D=(t1.match(/[ऀ-ॿ]/g)||[]).length,E=(t1.match(/[A-Za-z]/g)||[]).length;
+  if(G+D<E*.7){all.push(cleanOcr(r1,"eng"));continue}
+  // 2nd pass: read again with only that one script, so letters don't get mixed
+  lg=G>=D?"guj":"hin";await tessLang(lg,say);const r2=(await tessW.recognize(img)).data;
+  all.push(cleanOcr(r2,lg))}
  return all.join("\n\n")}
+let tessCur="";
+async function tessLang(l,say){if(tessCur===l)return;say(L("अक्षर पहचानना सीख रहे हैं…","Learning the letters…"));
+ if(!tessW)tessW=await Tesseract.createWorker(l.split("+"));else await tessW.reinitialize(l.split("+"));tessCur=l}
+// make a phone photo clean: grey, even light, strong contrast, big enough letters
+async function prepImg(b){const bm=await createImageBitmap(b);const m=Math.max(bm.width,bm.height),k=m<1000?Math.min(3,1000/m):m>2600?2600/m:1;
+ const W=Math.round(bm.width*k),H=Math.round(bm.height*k),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(bm,0,0,W,H);
+ let s=c;for(let k2=0;k2<5;k2++){const t2=document.createElement("canvas");t2.width=Math.max(1,s.width>>1);t2.height=Math.max(1,s.height>>1);const tx=t2.getContext("2d");tx.imageSmoothingQuality="high";tx.drawImage(s,0,0,t2.width,t2.height);s=t2}
+ const bg=document.createElement("canvas");bg.width=W;bg.height=H;const bx=bg.getContext("2d");bx.drawImage(s,0,0,W,H);
+ const id=x.getImageData(0,0,W,H),d=id.data,bd=bx.getImageData(0,0,W,H).data,n=W*H,bl=new Float32Array(n);
+ for(let p=0,q=0;q<n;p+=4,q++)bl[q]=.3*bd[p]+.59*bd[p+1]+.11*bd[p+2];
+ const med=Float32Array.from(bl).sort()[n>>1];
+ for(let p=0,q=0;q<n;p+=4,q++){const v=.3*d[p]+.59*d[p+1]+.11*d[p+2];d[p]=d[p+1]=d[p+2]=bl[q]<med*.5?255:Math.min(255,v/Math.max(bl[q],1)*235);d[p+3]=255}
+ x.putImageData(id,0,0);return c}
+// drop noise lines (page edges, shadows) and stray English/symbol "code" inside Hindi/Gujarati lines
+function cleanOcr(r,lg){const lines=(r.lines&&r.lines.length)?r.lines:(r.text||"").split("\n").map(t=>({text:t,confidence:100,words:[]}));const out=[];
+ for(const ln of lines){let t=String(ln.text||"").replace(/\n/g," ").trim();if(!t){out.push("");continue}
+  const ws=(ln.words||[]).filter(w=>w.text&&w.text.trim()),conf=ws.length?ws.reduce((a,w)=>a+w.confidence,0)/ws.length:ln.confidence;
+  if(lg!=="eng"){t=t.split(/\s+/).filter(w=>!/[A-Za-z]/.test(w)||/[ऀ-૿]/.test(w)).join(" ").replace(/[A-Za-z]/g,"");
+   t=t.replace(/[^ऀ-૿0-9\s,.!?'"()\-–—:;।॥|]/g,"").replace(/\|{1,2}/g,m=>m.length>1?"॥":"।").replace(/\s{2,}/g," ").trim()}
+  const words=t.split(/\s+/).filter(Boolean),tiny=words.filter(w=>[...w].length<=2).length;
+  if(!words.length||conf<55||(words.length>=2&&tiny/words.length>.75&&conf<80)||!/[अ-हઅ-હA-Za-z]/.test(t))continue;
+  if(lg!=="eng")t=t.replace(/^(?:[0-9०-९૦-૯।॥.,:;!?'"()\-–—]+\s+|[क-हક-હ]\s+(?=\S{3}))+/,"").trim();if(lg!=="eng"&&t.replace(/\s/g,"").length<=2&&!/ॐ|ૐ/.test(t))continue;
+  out.push(t)}
+ return out.join("\n").replace(/\n{3,}/g,"\n\n").trim()}
 async function pdfText(f){if(!window.pdfjsLib)return "";pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out=[];
  for(let i=1;i<=Math.min(doc.numPages,10);i++){const tc=await(await doc.getPage(i)).getTextContent();let s="",y=null;
