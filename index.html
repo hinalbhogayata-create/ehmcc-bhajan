@@ -221,9 +221,24 @@ async function save(col,id,data){if(col==="bhajans"&&data.text!=null)data={...da
 async function remove(col,id){if(db)await db.doc(col+"/"+id).delete();else{if(col==="members")members=members.filter(x=>x.id!==id);else bhajans=bhajans.filter(x=>x.id!==id);render(true)}}
 async function setLive(id){try{if(db)await db.doc("live/now").set({bhajanId:id||""});else{live=id;render(true)}}catch(e){alertBox("यह बदलने की अनुमति नहीं है।")}}
 const todayKey=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
-let progDay="";const todayIds=()=>progDay===todayKey()?prog.filter(id=>byId(bhajans,id)):[];
-async function toggleToday(id){if(!db)return;try{const FV=firebase.firestore.FieldValue;if(todayIds().includes(id))await db.doc("program/today").set({ids:FV.arrayRemove(id),at:Date.now()},{merge:true});else if(progDay!==todayKey())await db.doc("program/today").set({ids:[id],day:todayKey(),at:Date.now()});else await db.doc("program/today").set({ids:FV.arrayUnion(id),at:Date.now()},{merge:true})}catch(e){alertBox(L("सूची बदलने की अनुमति नहीं है।","You are not allowed to change the list."))}}
-async function setProg(ids){try{if(db)await db.doc("program/today").set({ids,day:todayKey(),at:Date.now()});else{prog=ids;render(true)}}catch(e){alertBox("सूची बदलने की अनुमति नहीं है।")}}
+let progDay="",progStart=0;const KEEP=2*864e5;const progAlive=()=>progStart?Date.now()-progStart<KEEP:progDay===todayKey();const todayIds=()=>progAlive()?prog.filter(id=>byId(bhajans,id)):[];
+async function setMyToday(m,chosen){const mine=new Set(bhajans.filter(b=>b.memberId===m.id).map(b=>b.id));
+ await db.runTransaction(async tx=>{const r=db.doc("program/today");const x=await tx.get(r);const d=x.exists?x.data():{};
+  const alive=d.start?Date.now()-d.start<KEEP:d.day===todayKey();let ids=alive?(d.ids||[]).filter(id=>!mine.has(id)):[];
+  ids=ids.concat(chosen.filter(id=>mine.has(id)));
+  tx.set(r,{ids,day:alive?(d.day||todayKey()):todayKey(),start:alive&&d.start?d.start:Date.now(),at:Date.now()})})}
+function tickList(m,after){const ids=todayIds();const mine=bhajans.filter(b=>b.memberId===m.id).sort((a,b)=>(a.cat>b.cat?1:a.cat<b.cat?-1:(a.no||0)-(b.no||0)));
+ if(!mine.length)return el("p",{class:"note"},L("आपके फ़ोल्डर में अभी कोई भजन नहीं है। पहले भजन जोड़ें।","Your folder has no bhajans yet. Add bhajans first."));
+ const sel=new Set(mine.filter(b=>ids.includes(b.id)).map(b=>b.id));
+ const btn=el("button",{class:"btn",style:"width:100%;background:#2e7d32;border-color:#2e7d32;margin-top:10px"});
+ const lab=()=>btn.textContent=L("✅ आज के भजन में भेजें ("+sel.size+")","✅ Send to Today's bhajans ("+sel.size+")");lab();
+ btn.onclick=async()=>{btn.disabled=true;try{await setMyToday(m,[...sel]);btn.dataset.tick="0";alertBox(L("आपके भजन 'आज के भजन' में चले गए ✓","Your bhajans are now in Today's bhajans ✓"));after&&after();render(true)}catch(e){alertBox(L("सूची बदलने की अनुमति नहीं है।","You are not allowed to change the list."))}btn.disabled=false};
+ return el("div",{class:"card",style:"border:2px solid #2e7d32"},el("h3",{style:"margin:0 0 4px;color:#2e7d32"},L("✅ आज कौन से भजन गाएँगे? टिक करें","✅ Which bhajans will you sing today? Tick them")),
+  el("p",{class:"sample",style:"margin:0 0 6px"},L("टिक करके नीचे हरा बटन दबाएँ। सूची 2 दिन बाद अपने आप खाली हो जाएगी।","Tick, then press the green button below. The list empties by itself after 2 days.")),
+  mine.map(b=>{const c=el("input",{type:"checkbox",style:"width:26px;height:26px;accent-color:#2e7d32;flex:none",...(sel.has(b.id)?{checked:""}:{})});c.onchange=()=>{c.checked?sel.add(b.id):sel.delete(b.id);btn.dataset.tick="1";lab()};
+   return el("label",{class:"pick",style:"cursor:pointer"},c,noBox(b),el("span",{class:"uc",style:"flex:1"},b.title))}),btn)}
+async function toggleToday(id){if(!db)return;try{const FV=firebase.firestore.FieldValue;if(todayIds().includes(id))await db.doc("program/today").set({ids:FV.arrayRemove(id),at:Date.now()},{merge:true});else if(!progAlive())await db.doc("program/today").set({ids:[id],day:todayKey(),start:Date.now(),at:Date.now()});else await db.doc("program/today").set({ids:FV.arrayUnion(id),at:Date.now()},{merge:true})}catch(e){alertBox(L("सूची बदलने की अनुमति नहीं है।","You are not allowed to change the list."))}}
+async function setProg(ids){try{if(db)await db.doc("program/today").set({ids,day:todayKey(),start:ids.length?Date.now():0,at:Date.now()});else{prog=ids;render(true)}}catch(e){alertBox("सूची बदलने की अनुमति नहीं है।")}}
 function alertBox(t){const n=el("p",{class:"note",role:"status"},t);$("#app").prepend(n);scrollTo(0,0);setTimeout(()=>n.remove(),6000)}
 
 const hue=s=>{let h=0;for(const ch of s||"")h=(h*31+ch.charCodeAt(0))%360;return h};
@@ -477,6 +492,7 @@ const pages={
   const groups=CATS.map(c=>[c,list.filter(b=>cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0))]).filter(g=>g[1].length);
   return [el("div",{class:"card center"},(()=>{const a=avatar(m);a.style.cssText+=";width:110px;height:110px;font-size:44px";return a})(),el("h2",{class:"uc",style:"margin:8px 0 0"},m.name),el("p",{style:"margin:2px 0 6px;color:var(--mut)"},list.length+L(" भजन"," bhajans")),
     canManage(m)?el("button",{class:"btn o sm",onclick:()=>go("join",{edit:m.id})},"नाम / फ़ोटो बदलें"):el("p",{class:"sample"},L("🔒 आप पढ़ और शेयर कर सकते हैं, बदल नहीं सकते","🔒 You can read and share, but not change"))),
+   owns(m)&&isTeam()&&!m.guest&&(view.pick?tickList(m,()=>go("prog")):el("button",{class:"btn",style:"width:100%;background:#2e7d32;border-color:#2e7d32",onclick:()=>{view={...view,pick:1};render(true)}},L("✅ आज के भजन चुनें","✅ Choose today's bhajans"))),
    canManage(m)&&el("details",{class:"card",style:"border:2px solid var(--acc)",...(view.add||!list.length?{open:""}:{})},el("summary",{style:"cursor:pointer;font:700 19px Mukta,sans-serif;color:var(--acc)"},L("+ नया भजन जोड़ें","+ Add a new bhajan")),addPanel(m)),
    groups.length?groups.map(([c,l])=>[el("h3",{style:"color:"+c.c+";margin-top:18px"},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b,false))]):el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
    delCard(m)]},
@@ -525,10 +541,7 @@ const pages={
    groups.length?groups.map(([mid,l])=>{const m=byId(members,mid);return el("div",{class:"card tsec"},el("div",{class:"row"},avatar(m),el("div",null,el("b",{class:"uc",style:"display:block;font-size:18px"},m?m.name:""),el("small",{style:"color:var(--mut)"},l.length+L(" भजन"," bhajans")))),
      l.map(b=>el("button",{class:"tline",onclick:()=>go("bhajan",{id:b.id})},el("span",{class:"n"},String(++n)),el("b",{class:"uc"},b.title),el("small",{style:"color:var(--mut)"},tag(b)))))})
     :el("p",{class:"note"},L("आज के लिए अभी कोई भजन नहीं चुना गया। नीचे से अपने भजन चुनें।","No bhajans chosen for today yet. Choose your bhajans below.")),
-   isTeam()&&(me?el("details",{class:"card",...(ids.length?{}:{open:""})},el("summary",{style:"cursor:pointer;font-weight:700;color:var(--acc)"},L("+ मेरे भजन में से आज गाने वाले भजन चुनें","+ Choose the bhajans I will sing today")),
-     mine.length?mine.map(b=>{const on=ids.includes(b.id);return el("div",{class:"pick"},noBox(b),el("span",{class:"uc"},b.title),el("button",{class:"btn sm"+(on?"":" o"),onclick:()=>toggleToday(b.id)},on?L("✓ चुना","✓ Chosen"):L("+ चुनें","+ Choose")))})
-     :el("p",null,L("आपके फ़ोल्डर में अभी कोई भजन नहीं है। पहले 'मेरे भजन' में भजन जोड़ें।","Your folder has no bhajans yet. First add bhajans in 'My bhajans'.")))
-    :el("p",{class:"note"},L("आज के भजन चुनने के लिए पहले होम पर अपनी प्रोफ़ाइल बनाएँ।","To choose today's bhajans, first create your profile on Home."))),
+   isTeam()&&(me?tickList(me,()=>scrollTo(0,0)):el("p",{class:"note"},L("आज के भजन चुनने के लिए पहले होम पर अपनी प्रोफ़ाइल बनाएँ।","To choose today's bhajans, first create your profile on Home."))),
    ids.length&&el("div",null,cp,admin&&confirmBtn("सूची खाली करें",async()=>setProg([])))]},
  invite(){
   const bf=el("input",{type:"file",accept:"image/*",hidden:""});bf.onchange=async()=>{const f=bf.files[0];if(!f)return;try{const cv=await shrink(f,1200);const img=cv.toDataURL("image/jpeg",.72);if(db)await db.doc("config/banner").set({img});else setBanner(img);alertBox("बैनर बदल गया।")}catch(e){alertBox("बैनर सेव नहीं हुआ।")}};
@@ -578,7 +591,7 @@ function render(force){if(ui==="en")queueMicrotask(()=>trNode(document.body));
  $("#nav").replaceChildren(...navs.map(([k,i,t])=>el("button",{class:tab===k?"sel":"",onclick:()=>go(k)},svgI(IC[i]),t)));
  const meNow=!!myMember()+"|"+!!myMember(true)+"|"+isTeam();if(meNow!==lastMe){lastMe=meNow;force=true}
  const a=$("#app"),dirty=[...a.querySelectorAll("textarea,input[type=text]:not(#q)")].some(i=>i.value);
- if(!force&&key===shown&&(dirty||a.querySelector("img[alt='आपकी फ़ोटो']")))return;
+ if(!force&&key===shown&&(dirty||a.querySelector("img[alt='आपकी फ़ोटो'],[data-tick='1']")))return;
  shown=key;
  a.replaceChildren(...pages[p]().flat(2).filter(Boolean));
  if(p!=="home"&&p!=="gate")a.prepend(el("div",{class:"topbar"},el("button",{class:"btn o sm",onclick:back},L("← वापस","← Back")),el("button",{class:"btn sm",onclick:()=>go("home")},svgI(IC.home),L("होम","Home"))));
@@ -603,7 +616,7 @@ render(true);
  if(db){const sub=(c,f)=>db.collection(c).onSnapshot(q=>{f(q.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.at||0)-(b.at||0)));render()},e=>{dbErr=L("डेटा नहीं खुल पाया (","Could not open data (")+(e&&e.code||"")+L(")। आयोजक से संपर्क करें।","). Please contact the organiser.");alertBox(dbErr)});
   sub("members",v=>members=v.filter(m=>!m.sample));sub("bhajans",v=>bhajans=v.filter(b=>!b.sample).map(normB));
   db.doc("live/now").onSnapshot(x=>{live=x.exists?x.data().bhajanId:null;render()},()=>{});
-  db.doc("program/today").onSnapshot(x=>{const d=x.exists?x.data():{};prog=[...(d.ids||[])];progDay=d.day||"";render()},()=>{});
+  db.doc("program/today").onSnapshot(x=>{const d=x.exists?x.data():{};prog=[...(d.ids||[])];progDay=d.day||"";progStart=d.start||0;render()},()=>{});
   db.doc("config/banner").onSnapshot(x=>{if(x.exists)setBanner(x.data().img)},()=>{});
   db.doc("config/logo").onSnapshot(x=>{if(x.exists)setLogo(x.data().img)},()=>{});}
  render(true);
