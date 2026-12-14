@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="58";
+const APPV="59";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -73,13 +73,33 @@ const cleanTitle=(t,x)=>{let s=normT(t).split("\n")[0]||normT(x).split("\n")[0]|
 const normB=b=>({...b,title:cleanTitle(b.title,b.text),text:normT(b.text)});
 const SLBL=/^(दोहा|चौपाई|छंद|श्लोक|सोरठा)$/;
 const LBLINE=/^\s*[\(\[]?\s*(मुखड़ा|मुखडा|मुखडुं|मुखड़ुं|મુખડું|મુખડા|टेक|ध्रुव|अंतरा|अन्तरा|અંતરા|chorus|antara|stanza|verse|refrain)[^\n]{0,18}[:：]\s*$/i;
+// भजन को सुंदर ढंग से सजाना (सिर्फ़ दिखाने में — सेव किया पाठ वैसा ही रहता है)
+const LBASE=s=>(String(s).match(/[ऄ-हॐक़-ॡઅ-હૠૡA-Za-z0-9]/g)||[]).length;
+const NUMLINE=/^\s*[(\[]?[\d०-९૦-૯]+\s*[.)\]:]?\s*$/,DEND=/[।॥|]\s*[\d०-९૦-૯]*\s*[।॥|]?\s*$/,VEND=/॥\s*[\d०-९૦-૯]*\s*[कख]?\s*॥?\s*$/;
+const lnz=l=>toDeva(l).replace(/[^ऀ-ॣ०-ॿA-Za-z]/g,"");
+const lclean=l=>l.replace(/^[\u0900-\u0903\u093A-\u094F\u0951-\u0954\s]+(?=\S)/,"").replace(/\u0951/g,"ं").replace(/॥[।॥|]+/g,"॥").replace(/।[।|]+/g,"॥").replace(/\s+[\u0900-\u0903]\s*$/,"").trim();
+const mwid=(()=>{let c;return t=>{if(typeof document==="undefined")return LBASE(t)*17;c=c||document.createElement("canvas").getContext("2d");c.font='500 30px "Noto Sans Devanagari","Noto Sans Gujarati",Hind,sans-serif';return c.measureText(t).width}})();
+function layoutV(vs,title,mj){mj=mj||38;const fits=(a,b)=>mj>100?mwid(a+" "+b)<=mj:LBASE(a)<=mj*.6&&LBASE(b)<=mj*.65&&LBASE(a)+LBASE(b)<=mj;
+ const tz=title&&lnz(title);vs=vs.map(v=>v.split("\n").map(lclean).filter(Boolean).join("\n")).filter(Boolean);
+ if(tz&&vs[0]){const f=vs[0].split("\n");if(f.length>1&&lnz(f[0])===tz&&!/[,،]\s*$/.test(f[0])&&(lnz(f[1]).startsWith(tz.slice(0,8))||/आरत|आरति|स्तुति|स्तोत्र|स्तुती|चालीसा|अष्टक|aarti|stuti/i.test(toDeva(f[0])))){f.shift();vs[0]=f.join("\n")}}
+ let out=vs.flatMap(v=>v.split("\n").reduce((a,l)=>{if(NUMLINE.test(l))a.push([]);else a[a.length-1].push(l);return a},[[]]).filter(x=>x.length));
+ // टूटी हुई छोटी पंक्तियाँ जोड़कर एक पंक्ति (4 छोटी → 2 पूरी)
+ out=out.map(ls=>{if(ls.some((l,i)=>i&&lnz(l)===lnz(ls[i-1])))return ls;const r=[];for(let i=0;i<ls.length;i++){const a=ls[i],b=ls[i+1];
+  if(b!=null&&!(tz&&i===0&&lnz(a)===tz&&ls===out[0]&&!/[,،]\s*$/.test(a))&&!/[।॥|!]/.test(a)&&!/\s[1१]\s*$/.test(a)&&!NUMLINE.test(b)&&LBASE(a)>=3&&LBASE(b)>=3&&LBASE(a)<=26&&LBASE(b)<=28&&fits(a,b)&&lnz(a)!==lnz(b)){r.push(a.replace(/[\s]+$/,"")+" "+b.trim());i++}else r.push(a)}return r});
+ // बहुत लंबा एक ही बॉक्स हो तो ॥ या मुखड़े की वापसी पर अलग-अलग बॉक्स
+ const c0=out[0]&&(tz&&lnz(out[0][0])===tz&&out[0][1]?out[0][1]:out[0][0]),ch=c0&&lnz(c0.split(/[,،।॥|]/)[0]);
+ out=out.flatMap(ls=>{if(ls.length<=6)return [ls];const res=[];let cur=[];const byCh=ch&&ch.length>=4&&ls.slice(1).filter(l=>lnz(l).startsWith(ch)).length>=2;ls.forEach((l,j)=>{cur.push(l);if(cur.length>=2&&j<ls.length-1&&(byCh?j>0&&lnz(l).startsWith(ch)&&!(ls[j+1]&&lnz(ls[j+1]).startsWith(ch)):VEND.test(l))){res.push(cur);cur=[]}});
+  if(cur.length){if(cur.length<2&&res.length)res[res.length-1].push(...cur);else res.push(cur)}
+  return res.flatMap(c=>{if(c.length<=8)return [c];const q=[];for(let i=0;i<c.length;i+=4)q.push(c.slice(i,i+4));if(q.length>1&&q[q.length-1].length<2)q[q.length-2].push(...q.pop());return q})});
+ return out.map(ls=>ls.join("\n"))}
 const INFOLINE=/^\s*[\(\[]?\s*(राग|रागः|ताल|तालः|raag|raga|taal|tala)\s*[:：\-–]/i;
-function paintLyr(node,text,k,plain){if(plain)return paintStuti(node,text,k);const info=[];const vs=normT(text).split(/\n\n+/).map(v=>v.split("\n").filter(l=>{if(INFOLINE.test(toDeva(l))||INFOLINE.test(l)){info.push(l.replace(/[,،\s]+$/,""));return false}return !LBLINE.test(toDeva(l))&&!LBLINE.test(l)}).join("\n")).filter(Boolean),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
+function paintLyr(node,text,k,plain,ttl){if(plain)return paintStuti(node,text,k);const info=[];const vs=layoutV(normT(text).split(/\n\n+/).map(v=>v.split("\n").filter(l=>{if(INFOLINE.test(toDeva(l))||INFOLINE.test(l)){info.push(l.replace(/[,،\s]+$/,""));return false}return !LBLINE.test(toDeva(l))&&!LBLINE.test(l)}).join("\n")).filter(Boolean),ttl,joinW()),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
  node.style.setProperty("--k",k||"var(--acc)");
- const dh=(vs[0]||"").split("\n")[0].replace(/[।॥|\s\d]+$/,"").trim(),isRep=v=>mk.has(v.split("\n").pop().replace(/[।॥\s]+$/,""));
- node.replaceChildren(...(info.length?[el("div",{class:"rinfo"},info.join(" · "))]:[]),...vs.map((v,i)=>el("div",{class:"verse"+(i===0?" tek":"")+" n"+Math.min(v.split("\n").length,5)},vs.length>1?el("span",{class:"vl"},i===0?L("मुखड़ा / ध्रुव पंक्ति","Chorus"):L("अंतरा ","Verse ")+i):null,
-  ...v.split("\n").map((ln,j)=>{const d=el("div",{class:"ln"+(j===0?" first":"")+(i>0&&mk.has(ln.replace(/[।॥\s]+$/,""))?" rep":"")});
-   ln.split(/([।॥|]+)/).forEach(p=>{if(!p)return;d.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});return d}),
+ const sl=vs.length>1&&vs.filter(v=>/॥\s*[\d०-९૦-૯]+\s*[कख]?\s*॥\s*$/.test(v)).length>=vs.length*.6;
+ const dh=sl?"":(vs[0]||"").split("\n")[0].replace(/[।॥|\s\d]+$/,"").trim(),isRep=v=>mk.has(v.split("\n").pop().replace(/[।॥\s]+$/,""));
+ node.replaceChildren(...(info.length?[el("div",{class:"rinfo"},info.join(" · "))]:[]),...vs.map((v,i)=>el("div",{class:"verse"+(i===0&&!sl?" tek":"")+" n"+Math.min(v.split("\n").length,5)},vs.length>1?el("span",{class:"vl"},sl?L("श्लोक ","Verse ")+(i+1):i===0?L("मुखड़ा / ध्रुव पंक्ति","Chorus"):L("अंतरा ","Verse ")+i):null,
+  ...v.split("\n").map((ln,j)=>{const d=el("div",{class:"ln"+(j===0?" first":"")+(i>0&&!sl&&mk.has(ln.replace(/[।॥\s]+$/,""))?" rep":"")});ln=ln.replace(/([।॥])\s*([\d०-९૦-૯]+(?:\s*[कख])?)\s*([।॥])/g,"$1$2$3").replace(/\s+(?=[।॥|!]\S*$)/,"\u00a0");
+   const put=(tg,x)=>x.split(/([।॥|]+)/).forEach(p=>{if(!p)return;tg.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});const tm=ln.match(/^(.*?)(\S+\u00a0[।॥|!]\S*)$/);if(tm){put(d,tm[1]);const w=el("span",{class:"nw"});put(w,tm[2]);d.append(w)}else put(d,ln);return d}),
   i>0&&dh&&!isRep(v)?el("div",{class:"dhr","aria-label":L("ध्रुव पंक्ति दोहराएँ","Repeat chorus")},el("span",{class:"dhi"},"↻"),dh+" …"):null)))}
 const SAMPUT="मंगल भवन अमंगल हारी। द्रवउ सो दसरथ अजिर बिहारी॥";
 function paintStuti(node,text,k){node.style.setProperty("--k",k||"var(--acc)");const gu=/[\u0A80-\u0AFF]/.test(text),sk=/सुन्दरकाण्ड|સુન્દરકાણ્ડ/.test(text);
@@ -105,14 +125,15 @@ function pinch(node){let d0=0,f0=fs;const dist=t=>Math.hypot(t[0].clientX-t[1].c
  node.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();setFs(f0*dist(e.touches)/d0)}},{passive:false});
  node.addEventListener("touchend",()=>{d0=0},{passive:true});return node}
 let rz=1;try{rz=+localStorage.getItem("ehmccRz")||1}catch(e){}
-function fitSize(t,x){const c=document.createElement("canvas").getContext("2d");c.font='500 100px "Noto Sans Devanagari","Noto Sans Gujarati",Hind,sans-serif';
- const w=Math.max(1,...normT(x).split("\n").map(l=>c.measureText(l).width));return Math.max(28,Math.min(80,(Math.min(innerWidth,1100)-40)/w*100))}
+const joinW=()=>Math.min(innerWidth,1100)-110;
+function fitSize(t,x){x=layoutV(normT(x).split(/\n\n+/),t,joinW()).join("\n");const c=document.createElement("canvas").getContext("2d");c.font='500 100px "Noto Sans Devanagari","Noto Sans Gujarati",Hind,sans-serif';
+ const w=Math.max(1,...normT(x).split("\n").map(l=>c.measureText(l).width));return Math.max(28,Math.min(80,(Math.min(innerWidth,1100)-110)/w*100))}
 // full-screen singing view: big letters, big back button, next/previous through a list
 function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"dialog","aria-label":"पूरी स्क्रीन भजन"});let base=24;
  const body=el("div",{class:"rbody"}),pos=el("b",{style:"color:var(--mut);font-size:15px"});
  const apply=()=>ov.style.setProperty("--rfs",Math.round(base*rz)+"px");
  const zoom=f=>{rz=Math.max(.5,Math.min(2.5,rz*f));try{localStorage.setItem("ehmccRz",rz)}catch(e){}apply()};
- const show=(t,x,k,ro,pl)=>{base=fitSize(t,x);apply();const n=el("div",{class:"lyr"+(ro?" "+(ro===true?"ro":ro):"")});paintLyr(n,x,k,pl);body.replaceChildren(lch,el("div",{class:"ttl"},t),n);ov.scrollTo(0,0)};
+ const show=(t,x,k,ro,pl)=>{base=fitSize(t,x);apply();const n=el("div",{class:"lyr"+(ro?" "+(ro===true?"ro":ro):"")});paintLyr(n,x,k,pl,t);body.replaceChildren(lch,el("div",{class:"ttl"},t),n);ov.scrollTo(0,0)};
  {let d0=0,z0=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);ov.addEventListener("touchstart",e=>{if(e.touches.length===2){d0=dist(e.touches);z0=rz}},{passive:true});ov.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();rz=Math.max(.5,Math.min(2.5,z0*dist(e.touches)/d0));apply()}},{passive:false});ov.addEventListener("touchend",e=>{if(d0&&e.touches.length<2){d0=0;try{localStorage.setItem("ehmccRz",rz)}catch(x){}}},{passive:true});ov.addEventListener("gesturestart",e=>e.preventDefault())}
  const open=i=>{const b=findB(list[i]);if(!b)return;idx=i;pos.textContent=(i+1)+" / "+list.length;applyLang();lv();prev.disabled=i<=0;next.disabled=i>=list.length-1};
  const prev=el("button",{class:"btn o",onclick:()=>open(idx-1)},L("← पिछला","← Previous")),next=el("button",{class:"btn",onclick:()=>open(idx+1)},L("अगला भजन →","Next bhajan →"));
@@ -690,15 +711,15 @@ const pages={
    box.replaceChildren(...(groups.length?groups.flatMap(([c,l])=>[el("h3",{style:"color:"+c.c},c.n+" ("+l.length+")"),...l.map(b=>bhajanRow(b))]):[el("p",{class:"note"},"कोई भजन नहीं मिला।")]))};
   q.oninput=fill;drawChips();fill();return [nityaCard(),h,q,chips,box]},
  bhajan(){const b=byId(bhajans,view.id);if(!b)return [el("p",{class:"note"},"यह भजन उपलब्ध नहीं है।")];const m=byId(members,b.memberId),c=cat(b.cat);
-  const title=el("div",{class:"ttl"},b.title),lyr=el("div",{class:"lyr"}),msg=el("div",{role:"status"});let cur=b.text;paintLyr(lyr,cur,c.c);
+  const title=el("div",{class:"ttl"},b.title),lyr=el("div",{class:"lyr"}),msg=el("div",{role:"status"});let cur=b.text;paintLyr(lyr,cur,c.c,false,b.title);
   const body=el("div",{class:"card"},el("div",{class:"center"},el("span",{class:"badge",style:"background:"+c.c},c.n+L(" · भजन क्र. "," · Bhajan no. ")+b.no)),title,lyr);pinch(body);
   const size=d=>setFs(fs+d);
   const seg=el("div",{class:"seg",role:"group","aria-label":"भाषा"});
   const sub=el("div",{class:"seg",role:"group","aria-label":"English"});
   const show=async l=>{lang=l;try{localStorage.setItem("ehmccLang",l)}catch(e){}seg.querySelectorAll("button").forEach(x=>x.className="chip"+(x.dataset.l===l?" sel":""));sub.hidden=true;sub.querySelectorAll("button").forEach(x=>x.className="chip sm"+(x.dataset.l===l?" sel":""));lyr.className="lyr "+l;title.className="ttl";
-   if(l==="hi"&&!needsConv(b)){title.textContent=b.title;cur=b.text;paintLyr(lyr,cur,c.c);msg.replaceChildren();return}
+   if(l==="hi"&&!needsConv(b)){title.textContent=b.title;cur=b.text;paintLyr(lyr,cur,c.c,false,b.title);msg.replaceChildren();return}
    msg.replaceChildren(el("p",{class:"note"},"भाषा बदल रहे हैं…"));
-   try{const r=await translated(b,l);if(lang!==l)return;title.textContent=r.title;cur=r.text;paintLyr(lyr,cur,c.c);msg.replaceChildren(l==="ro"&&scrOf(b.text)!=="latin"?el("p",{class:"sample"},"अपने आप बदला गया — कहीं-कहीं गलती हो सकती है"):"")}
+   try{const r=await translated(b,l);if(lang!==l)return;title.textContent=r.title;cur=r.text;paintLyr(lyr,cur,c.c,false,r.title);msg.replaceChildren(l==="ro"&&scrOf(b.text)!=="latin"?el("p",{class:"sample"},"अपने आप बदला गया — कहीं-कहीं गलती हो सकती है"):"")}
    catch(e){msg.replaceChildren(el("p",{class:"note"},e.user||(e.code==="not_granted"?"अनुमति नहीं दी गई।":e.code==="rate_limited"?"अभी सीमा पूरी हो गई है, थोड़ी देर बाद कोशिश करें।":"भाषा नहीं बदल सकी, फिर कोशिश करें।")))}};
   seg.append(...LANGS.map(([k,t])=>el("button",{class:"chip","data-l":k,onclick:()=>show(k)},t)));sub.append(...SUBL.map(([k,t])=>el("button",{class:"chip","data-l":k,onclick:()=>show(k)},t)));
   const inProg=todayIds().includes(b.id);
