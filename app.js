@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="57";
+const APPV="58";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -73,10 +73,11 @@ const cleanTitle=(t,x)=>{let s=normT(t).split("\n")[0]||normT(x).split("\n")[0]|
 const normB=b=>({...b,title:cleanTitle(b.title,b.text),text:normT(b.text)});
 const SLBL=/^(दोहा|चौपाई|छंद|श्लोक|सोरठा)$/;
 const LBLINE=/^\s*[\(\[]?\s*(मुखड़ा|मुखडा|मुखडुं|मुखड़ुं|મુખડું|મુખડા|टेक|ध्रुव|अंतरा|अन्तरा|અંતરા|chorus|antara|stanza|verse|refrain)[^\n]{0,18}[:：]\s*$/i;
-function paintLyr(node,text,k,plain){if(plain)return paintStuti(node,text,k);const vs=normT(text).split(/\n\n+/).map(v=>v.split("\n").filter(l=>!LBLINE.test(toDeva(l))&&!LBLINE.test(l)).join("\n")).filter(Boolean),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
+const INFOLINE=/^\s*[\(\[]?\s*(राग|रागः|ताल|तालः|raag|raga|taal|tala)\s*[:：\-–]/i;
+function paintLyr(node,text,k,plain){if(plain)return paintStuti(node,text,k);const info=[];const vs=normT(text).split(/\n\n+/).map(v=>v.split("\n").filter(l=>{if(INFOLINE.test(toDeva(l))||INFOLINE.test(l)){info.push(l.replace(/[,،\s]+$/,""));return false}return !LBLINE.test(toDeva(l))&&!LBLINE.test(l)}).join("\n")).filter(Boolean),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
  node.style.setProperty("--k",k||"var(--acc)");
  const dh=(vs[0]||"").split("\n")[0].replace(/[।॥|\s\d]+$/,"").trim(),isRep=v=>mk.has(v.split("\n").pop().replace(/[।॥\s]+$/,""));
- node.replaceChildren(...vs.map((v,i)=>el("div",{class:"verse"+(i===0?" tek":"")+" n"+Math.min(v.split("\n").length,5)},vs.length>1?el("span",{class:"vl"},i===0?L("मुखड़ा / ध्रुव पंक्ति","Chorus"):L("अंतरा ","Verse ")+i):null,
+ node.replaceChildren(...(info.length?[el("div",{class:"rinfo"},info.join(" · "))]:[]),...vs.map((v,i)=>el("div",{class:"verse"+(i===0?" tek":"")+" n"+Math.min(v.split("\n").length,5)},vs.length>1?el("span",{class:"vl"},i===0?L("मुखड़ा / ध्रुव पंक्ति","Chorus"):L("अंतरा ","Verse ")+i):null,
   ...v.split("\n").map((ln,j)=>{const d=el("div",{class:"ln"+(j===0?" first":"")+(i>0&&mk.has(ln.replace(/[।॥\s]+$/,""))?" rep":"")});
    ln.split(/([।॥|]+)/).forEach(p=>{if(!p)return;d.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});return d}),
   i>0&&dh&&!isRep(v)?el("div",{class:"dhr","aria-label":L("ध्रुव पंक्ति दोहराएँ","Repeat chorus")},el("span",{class:"dhi"},"↻"),dh+" …"):null)))}
@@ -121,7 +122,7 @@ function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"
  let rl="hi";try{rl=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!["hi","gu","ro"].includes(rl))rl="hi";
  const lch=el("div",{class:"lch",role:"group","aria-label":L("भाषा","Language")});
  const drawL=()=>lch.replaceChildren(...[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","English"]].map(([k,t])=>el("button",{class:rl===k?"sel":"",onclick:()=>{rl=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}drawL();applyLang()}},t)));
- async function applyLang(){const b=findB(curId());if(!b)return;const k=cat(b.cat).c,pl=!!b.nitya;if(rl==="hi"){show(b.title,b.text,k,false,pl);return}
+ async function applyLang(){const b=findB(curId());if(!b)return;const k=cat(b.cat).c,pl=!!b.nitya;if(rl==="hi"&&!needsConv(b)){show(b.title,b.text,k,false,pl);return}
   body.replaceChildren(el("p",{class:"note"},L("भाषा बदल रहे हैं…","Changing language…")));const want=rl,id=b.id;
   try{const r=await translated(b,want);if(want!==rl||curId()!==id)return;show(r.title,r.text,k,want,pl)}catch(e){if(want!==rl)return;show(b.title,b.text,k,false,pl);body.prepend(el("p",{class:"note"},e.user||L("भाषा नहीं बदल सकी — इंटरनेट देखें।","Could not change language — check internet.")))}}
  let popped=false;const close=()=>{if(!ov.isConnected)return;ov.remove();awake(view.p==="bhajan");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!popped){try{history.back()}catch(e){}}};
@@ -326,20 +327,21 @@ const RV={"अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"
 const RM={"ा":"aa","ि":"i","ी":"ee","ु":"u","ू":"oo","ृ":"ri","े":"e","ै":"ai","ो":"o","ौ":"au","ॉ":"o"};
 const RC={"क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"n","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"n","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","ळ":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","क़":"q","ख़":"kh","ग़":"g","ज़":"z","ड़":"d","ढ़":"rh","फ़":"f"};
 function romanWord(w){w=w.normalize("NFC").replace(/([कखगजडढफ])़/g,(m,c)=>({"क":"क़","ख":"ख़","ग":"ग़","ज":"ज़","ड":"ड़","ढ":"ढ़","फ":"फ़"})[c]);
- const ch=[...w];let out=[],lastC=-1;
+ const ch=[...w];const U=[];
  for(let i=0;i<ch.length;i++){const c=ch[i],nx=ch[i+1];
-  if(RC[c]){let s=RC[c];if(nx==="्"){out.push(s);i++;continue}
-   if(nx&&RM[nx]){out.push(s+RM[nx]);i++;continue}
-   out.push(s+"a");lastC=out.length-1;continue}
-  if(RV[c]){out.push(RV[c]);continue}
-  if(c==="ं"||c==="ँ"){const n2=ch[i+1];out.push(n2&&/[पफबभम]/.test(n2)?"m":"n");continue}
-  if(c==="ः"){out.push("h");continue}
-  if(c==="ॐ"){out.push("Om");continue}
-  if(/[०-९]/.test(c)){out.push(String(c.charCodeAt(0)-0x966));continue}
-  out.push(c)}
- let s=out.join("");
- if(ch.length>1&&RC[ch[ch.length-1]]&&s.endsWith("a")&&!s.endsWith("aa"))s=s.slice(0,-1);
- return s}
+  if(RC[c]){const u={c:RC[c],v:"a",inh:1};if(nx==="्"){u.v="";u.inh=0;i++}else if(nx&&RM[nx]){u.v=RM[nx];u.inh=0;i++}U.push(u);continue}
+  if(RV[c]){U.push({c:"",v:RV[c]});continue}
+  const L=U[U.length-1];
+  if(c==="ं"||c==="ँ"){const n2=ch[i+1];if(L)L.n=(n2&&/[पफबभम]/.test(n2))||(!n2&&L.inh&&c==="ं")?"m":"n";else U.push({c:"n",v:""});continue}
+  if(c==="ः"){if(L)L.n=(L.n||"")+"h";else U.push({c:"h",v:""});continue}
+  if(c==="ॐ"){U.push({c:"Om",v:""});continue}
+  if(/[०-९]/.test(c)){U.push({c:String(c.charCodeAt(0)-0x966),v:""});continue}
+  U.push({c,v:""})}
+ // बोलने जैसा: शब्द के अंत का 'अ' और बीच का (स्वर-व्यंजन-[अ]-व्यंजन-स्वर) 'अ' नहीं बोलते
+ const last=U.length-1;if(U.length>1&&U[last].inh&&!U[last].n&&U[last-1].v)U[last].v="";
+ for(let j=last-1;j>=1;j--){const u=U[j],pv=U[j-1],nx=U[j+1];if(u.inh&&!u.n&&pv.v&&!pv.n&&nx.c&&nx.v&&!(j+1===last&&nx.inh&&nx.n))u.v=""}
+ let s=U.map(u=>u.c+u.v+(u.n||"")).join("");
+ return s.replace(/ee(?=[aeiou])/g,"i").replace(/oo(?=[aeiou])/g,"u")}
 const toRoman=t=>t.split("\n").map(l=>l.replace(/[ऀ-ॿ]+/g,w=>/^[।॥]+$/.test(w)?w:romanWord(w)).replace(/^(.)/,m=>m.toUpperCase())).join("\n");
 let tessW=null;
 const loadPdf=()=>window.pdfjsLib?Promise.resolve():loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js").catch(()=>{});
@@ -512,9 +514,22 @@ const LANGS=[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","Engl
 const trPrompt={ro:"Write the same words of this Hindi bhajan in simple Roman (English) letters so that people who cannot read Devanagari can sing it. Do not translate.",
  en:"Translate this Hindi bhajan into simple, faithful English, line by line, so people understand its meaning.",
  gu:"Write the same words of this Hindi bhajan in Gujarati script (transliteration, NOT translation), so Gujarati readers can sing it."};
+// किस लिपि में लिखा है: देवनागरी, गुजराती (या दूसरी भारतीय) या इंग्लिश अक्षर
+const scrOf=t=>{t=String(t||"");const D=(t.match(/[\u0900-\u097F]/g)||[]).length,I=(t.match(/[\u0980-\u0B7F]/g)||[]).length,R=(t.match(/[A-Za-z]/g)||[]).length;return R>(D+I)*1.5&&R>3?"latin":I>D?"ind":"deva"};
+const LTM={};
+// इंग्लिश अक्षरों (Hinglish) को देवनागरी में — Google Input Tools से, शब्द-शब्द
+async function latDeva(t){const ws=[...new Set(String(t).match(/[A-Za-z]+/g)||[])].filter(w=>!(w.toLowerCase() in LTM));let i=0;
+ const one=async()=>{while(i<ws.length){const w=ws[i++];const r=await fetch("https://inputtools.google.com/request?text="+encodeURIComponent(w)+"&itc=hi-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8");if(!r.ok)throw{};const j=await r.json();const c=j&&j[0]==="SUCCESS"&&j[1]&&j[1][0]&&j[1][0][1]&&j[1][0][1][0];if(!c)throw{};LTM[w.toLowerCase()]=c}};
+ await Promise.all(Array.from({length:Math.min(6,ws.length)},one));return String(t).replace(/[A-Za-z]+/g,w=>LTM[w.toLowerCase()]||w)}
+async function devaOf(b){if(scrOf(b.title+"\n"+b.text)!=="latin")return {title:toDeva(b.title),text:toDeva(b.text)};
+ if(b.tr&&b.tr.hi&&b.tr.at===b.at)return b.tr.hi;
+ let r;try{r={title:await latDeva(b.title),text:await latDeva(b.text)}}catch(e){try{r={title:(await gt(b.title,"en","hi")).trim()||b.title,text:normT(await gt(b.text,"en","hi"))}}catch(e2){throw{user:L("इंग्लिश अक्षरों वाला भजन अभी हिंदी अक्षरों में नहीं बदल पाया — इंटरनेट देखें, फिर दोबारा दबाएँ।","Could not convert to Hindi letters — check the internet and try again.")}}}
+ if(db&&!b.nitya){try{await db.doc("bhajans/"+b.id).set({...strip(b),tr:{...((b.tr&&b.tr.at===b.at)?b.tr:{}),at:b.at,hi:r}})}catch(e){}}return r}
+const needsConv=b=>scrOf(b.title+"\n"+b.text)!=="deva";
 async function translated(b,l){const key=b.id+l+(b.at||"");if(trMem[key])return trMem[key];
- if(l==="ro")return trMem[key]={title:toRoman(b.title),text:toRoman(b.text)};
- if(l==="gu")return trMem[key]={title:toGu(b.title),text:toGu(b.text)};
+ if(l==="hi"||l==="gu"||l==="ro"){const s=scrOf(b.title+"\n"+b.text);if(l==="ro"&&s==="latin")return trMem[key]={title:b.title,text:b.text};
+  const d=s==="deva"?{title:b.title,text:b.text}:await devaOf(b);
+  return trMem[key]=l==="hi"?d:l==="gu"?{title:toGu(d.title),text:toGu(d.text)}:{title:toRoman(d.title),text:toRoman(d.text)}}
  if(b.tr&&b.tr[l]&&b.tr.at===b.at)return trMem[key]=b.tr[l];
  let r;try{r={title:(await gt(b.title,"hi","en")).trim()||b.title,text:normT(await gt(b.text,"hi","en"))}}catch(e){throw{user:"English अर्थ अभी नहीं मिल पाया — इंटरनेट देखें, फिर दोबारा दबाएँ।"}}
  if(!r.text)throw{};trMem[key]=r;
@@ -681,9 +696,9 @@ const pages={
   const seg=el("div",{class:"seg",role:"group","aria-label":"भाषा"});
   const sub=el("div",{class:"seg",role:"group","aria-label":"English"});
   const show=async l=>{lang=l;try{localStorage.setItem("ehmccLang",l)}catch(e){}seg.querySelectorAll("button").forEach(x=>x.className="chip"+(x.dataset.l===l?" sel":""));sub.hidden=true;sub.querySelectorAll("button").forEach(x=>x.className="chip sm"+(x.dataset.l===l?" sel":""));lyr.className="lyr "+l;title.className="ttl";
-   if(l==="hi"){title.textContent=b.title;cur=b.text;paintLyr(lyr,cur,c.c);msg.replaceChildren();return}
+   if(l==="hi"&&!needsConv(b)){title.textContent=b.title;cur=b.text;paintLyr(lyr,cur,c.c);msg.replaceChildren();return}
    msg.replaceChildren(el("p",{class:"note"},"भाषा बदल रहे हैं…"));
-   try{const r=await translated(b,l);if(lang!==l)return;title.textContent=r.title;cur=r.text;paintLyr(lyr,cur,c.c);msg.replaceChildren(l==="ro"?el("p",{class:"sample"},"अपने आप बदला गया — कहीं-कहीं गलती हो सकती है"):"")}
+   try{const r=await translated(b,l);if(lang!==l)return;title.textContent=r.title;cur=r.text;paintLyr(lyr,cur,c.c);msg.replaceChildren(l==="ro"&&scrOf(b.text)!=="latin"?el("p",{class:"sample"},"अपने आप बदला गया — कहीं-कहीं गलती हो सकती है"):"")}
    catch(e){msg.replaceChildren(el("p",{class:"note"},e.user||(e.code==="not_granted"?"अनुमति नहीं दी गई।":e.code==="rate_limited"?"अभी सीमा पूरी हो गई है, थोड़ी देर बाद कोशिश करें।":"भाषा नहीं बदल सकी, फिर कोशिश करें।")))}};
   seg.append(...LANGS.map(([k,t])=>el("button",{class:"chip","data-l":k,onclick:()=>show(k)},t)));sub.append(...SUBL.map(([k,t])=>el("button",{class:"chip","data-l":k,onclick:()=>show(k)},t)));
   const inProg=todayIds().includes(b.id);
