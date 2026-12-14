@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="61";
+const APPV="62";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -600,15 +600,21 @@ function festWhen(f){const fmt=d=>d.toLocaleDateString(ui==="en"?"en-GB":"hi-IN"
  if(f.left<0||(f.left===0&&f.len>1))return L("चल रहा है · दिन ","On now · day ")+(1-f.left)+"/"+f.len;
  if(f.left===0)return L("आज है 🎉","Today 🎉");if(f.left===1)return L("कल है · ","Tomorrow · ")+fmt(f.d);
  return fmt(f.d)+" · "+f.left+L(" दिन बाद"," days to go")}
-function festCard(m){if(!m)return null;const fs=festNow();if(!fs.length)return null;
- return fs.map(f=>{const [n,e,em]=FINFO[f.k],l=festPicks(f,m),nit=(FNIT[f.k]||[]).filter(id=>NIT.some(x=>x.id===id)),ids=[...l.map(b=>b.id),...nit];
-  const row=(id,i)=>{const b=findB(id);return el("button",{class:"fsug",onclick:()=>sing(id,ids)},el("span",{class:"fno"},b.nitya?"ॐ":String(i+1)),el("span",{class:"fti"},b.title),el("span",{class:"pr"},"›"))};
-  const more=l.length>5;const box=el("div",{class:"flist"},ids.slice(0,more?5:ids.length).map(row));
-  return el("div",{class:"card fest"},el("div",{class:"fhd"},el("span",{class:"fem","aria-hidden":"true"},em),el("div",{style:"flex:1"},el("b",null,L(n,e)),el("small",null,festWhen(f)))),
-   el("p",{class:"fsub"},l.length?L("आपके भजनों में से इस त्योहार के लिए ","From your bhajans, for this festival: ")+l.length:L("आपके फ़ोल्डर में इस त्योहार का भजन अभी नहीं है।","You have no bhajan for this festival yet.")),
-   box,more&&el("button",{class:"btn o sm",onclick:e=>{box.replaceChildren(...ids.map(row));e.target.remove()}},L("सभी "+ids.length+" देखें","See all "+ids.length)),
-   el("div",{class:"row",style:"gap:8px;flex-wrap:wrap;margin-top:6px"},isTeam()&&el("button",{class:"btn o sm",onclick:()=>go("folder",{id:m.id,add:1})},L("+ भजन जोड़ें","+ Add a bhajan")),
-    isTeam()&&FDEST[f.k]&&el("button",{class:"btn o sm",onclick:()=>go("fest",{cat:FDEST[f.k]})},L("उत्सव फ़ोल्डर खोलें","Open festival folder"))))})}
+let hOpen={};const hTog=k=>{hOpen[k]=!hOpen[k];render(true)};
+const hArrow=k=>el("span",{class:"pr"},hOpen[k]?"▴":"▾");
+function festBody(f,m,one){const [n,e,em]=FINFO[f.k],l=festPicks(f,m),nit=(FNIT[f.k]||[]).filter(id=>NIT.some(x=>x.id===id)),ids=[...l.map(b=>b.id),...nit];
+ const row=(id,i)=>{const b=findB(id);return el("button",{class:"fsug",onclick:()=>sing(id,ids)},el("span",{class:"fno"},b.nitya?"ॐ":String(i+1)),el("span",{class:"fti"},b.title),el("span",{class:"pr"},"›"))};
+ const more=ids.length>6;const box=el("div",{class:"flist"},ids.slice(0,more?5:ids.length).map(row));
+ return el("div",{class:"card fest"},one?null:el("div",{class:"fhd"},el("span",{class:"fem","aria-hidden":"true"},em),el("div",{style:"flex:1"},el("b",null,L(n,e)),el("small",null,festWhen(f)))),
+  l.length?null:el("p",{class:"fsub"},L("आपके फ़ोल्डर में इस त्योहार का भजन अभी नहीं है।","You have no bhajan for this festival yet.")),
+  box,more&&el("button",{class:"btn o sm",onclick:e=>{box.replaceChildren(...ids.map(row));e.target.remove()}},L("सभी "+ids.length+" देखें","See all "+ids.length)),
+  el("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},isTeam()&&!l.length&&el("button",{class:"btn o sm",onclick:()=>go("folder",{id:m.id,add:1})},L("+ भजन जोड़ें","+ Add a bhajan")),
+   isTeam()&&FDEST[f.k]&&el("button",{class:"btn o sm",onclick:()=>go("fest",{cat:FDEST[f.k]})},L("उत्सव फ़ोल्डर खोलें","Open festival folder"))))}
+function festCard(m){if(!m)return null;const fs=festNow();if(!fs.length)return null;const f=fs[0],[n,e,em]=FINFO[f.k],cnt=festPicks(f,m).length;
+ const head=pill("festp"+(hOpen.fest?" open":""),el("span",{class:"fem","aria-hidden":"true"},em),L("शुभ अवसर: ","Festival: ")+L(n,e),festWhen(f)+(cnt?L(" · आपके "+cnt+" भजन"," · "+cnt+" of your bhajans"):""),()=>hTog("fest"),hArrow("fest"));
+ return hOpen.fest?[head,...fs.map(x=>festBody(x,m,x===f))]:head}
+function todayList(tp){if(!tp.length)return null;return el("div",{class:"flist tlist"},tp.map((id,i)=>{const b=byId(bhajans,id);if(!b)return null;const m=byId(members,b.memberId);
+ return el("button",{class:"fsug",onclick:()=>sing(id,tp)},el("span",{class:"fno g"},String(i+1)),el("span",{class:"fti"},b.title),m?avatar(m):null)}))}
 function nityaCard(){return pill("nit",el("img",{class:"pimg",src:"img/logo-256.jpg",alt:""}),L("मंदिर की नित्य स्तुति","Temple Nitya Stuti"),L("राम स्तुति · चालीसा · अष्टक · सुंदर कांड","Ram Stuti · Chalisa · Ashtak · Sundar Kand"),()=>go("nitya"))}
 function nityaCardOld(){return true?el("button",{class:"card row item nit",style:"padding:8px 12px;gap:10px",onclick:()=>go("nitya")},el("img",{class:"nlogo",style:"width:40px;height:40px;margin:0",src:"img/logo-256.jpg",alt:"EHMCC"}),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:17px"},L("मंदिर की नित्य स्तुति","Temple Nitya Stuti")),
  el("small",{style:"font-size:13px"},L("राम स्तुति · चालीसा · अष्टक · सुंदर कांड","Ram Stuti · Chalisa · Ashtak · Sundar Kand"))),el("span",{style:"font-size:22px"},"›")):null}
@@ -642,7 +648,8 @@ const TOUR=()=>[
  ["mic",L("5. LIVE भजन","5. LIVE bhajan"),L("गाते समय 'LIVE करें' दबाएँ — सबके फ़ोन पर वही भजन खुल जाएगा और हल्की घंटी बजेगी। घंटी ऊपर कोने के 🔔 बटन से चालू / बंद करें।","Press 'Go LIVE' while singing — the same bhajan opens on everyone's phone with a soft bell. Turn the bell on/off with 🔔 at the top."),1],
  ["tick",L("6. आज की उपस्थिति","6. Attendance"),L("भजन में आ रहे हैं तो होम पर 'मैं आऊँगा ✓' दबाएँ। सबको दिखेगा कि आज कौन-कौन आ रहा है।","Coming today? Tap 'I'll come ✓' on Home — everyone sees who is coming."),1],
  ["logo",L("7. मंदिर की नित्य स्तुति","7. Temple Nitya Stuti"),L("राम स्तुति, हनुमान चालीसा, संकटमोचन अष्टक और संपूर्ण सुंदर कांड — पुस्तक जैसे रंगों में, हमेशा ऐप में।","Ram Stuti, Hanuman Chalisa, Ashtak and the complete Sundar Kand — always in the app.")],
- ["home",L("8. फ़ोन पर ऐप लगाएँ","8. Put it on your phone"),L("iPhone: Safari में नीचे Share (⬆) → 'Add to Home Screen'। Android: Chrome में ⋮ → 'Add to Home screen' / 'Install app'। फिर ऐप सीधे होम स्क्रीन से खुलेगा।","iPhone: Safari → Share (⬆) → 'Add to Home Screen'. Android: Chrome ⋮ → 'Install app'.")]];
+ ["music",L("8. शुभ अवसर","8. Festivals"),L("त्योहार से 3 हफ़्ते पहले होम पर 'शुभ अवसर' की पट्टी आती है। उसे दबाएँ — आपके अपने भजनों में से उस त्योहार के भजन दिखेंगे। सदस्यों की सूची और बाकी विकल्प भी होम पर दबाकर खुलते हैं।","Before a festival, a 'Festival' strip appears on Home. Tap it to see your own bhajans for that festival. Members and More also open with a tap."),1],
+ ["home",L("9. फ़ोन पर ऐप लगाएँ","9. Put it on your phone"),L("iPhone: Safari में नीचे Share (⬆) → 'Add to Home Screen'। Android: Chrome में ⋮ → 'Add to Home screen' / 'Install app'। फिर ऐप सीधे होम स्क्रीन से खुलेगा।","iPhone: Safari → Share (⬆) → 'Add to Home Screen'. Android: Chrome ⋮ → 'Install app'.")]];
 function tour(){const steps=TOUR().filter(x=>!x[3]||isTeam());let i=0;const ov=el("div",{class:"tour",role:"dialog","aria-label":L("ऐप कैसे चलाएँ","How to use")});
  const done=()=>{try{localStorage.setItem("ehmccTour","1")}catch(e){}ov.remove()};
  const draw=()=>{const [ic,t,d]=steps[i],last=i===steps.length-1;
@@ -704,22 +711,29 @@ const pages={
    !isTeam()?el("p",{class:"note"},"इस उत्सव में भजन टीम के सदस्य भजन डालते हैं। आप सभी भजन पढ़ सकते हैं।"):me?addPanel(me,c.k,true):[el("p",{class:"note"},"भजन जोड़ने के लिए पहले अपना नाम और फ़ोटो डालें — फिर आपका हर भजन आपकी फ़ोटो के साथ यहाँ दिखेगा।"),joinForm()]]},
  home(){const me=myMember(),gm=myMember(true),tp=todayIds(),guests=members.filter(m=>m.guest);
   const order=l=>[...l].sort((a,b)=>(owns(b)-owns(a))||(bhajans.filter(x=>x.memberId===b.id).length-bhajans.filter(x=>x.memberId===a.id).length));
-  const tSing=[...new Set(tp.map(id=>(byId(bhajans,id)||{}).memberId))].map(id=>byId(members,id)).filter(Boolean);
+  const tSing=[...new Set(tp.map(id=>(byId(bhajans,id)||{}).memberId))].map(id=>byId(members,id)).filter(Boolean),tm=team();
   return [liveCard(),
    me&&isTeam()&&pill("mine",(()=>{const a=avatar(me);a.classList.add("pimg");return a})(),L("मेरे भजन","My bhajans"),bhajans.filter(b=>b.memberId===me.id).length+L(" भजन · देवता के हिसाब से फ़ोल्डर"," bhajans · folders by deity"),()=>go("folder",{id:me.id})),
    isTeam()?(me?el("button",{class:"btn big1",onclick:()=>go("folder",{id:me.id,add:1})},L("+ मेरा नया भजन जोड़ें","+ Add my new bhajan")):el("button",{class:"btn big1",onclick:()=>go("join")},L("+ अपनी प्रोफ़ाइल बनाएँ","+ Create your profile")))
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
+   pill("today",svgI(IC.music),L("आज के भजन — ","Today's bhajans — ")+tp.length,tSing.length?tSing.map(m=>m.name).join(", "):L("आज क्या गाएँगे? यहाँ दबाकर चुनें","What will you sing today? Tap to choose"),()=>go("prog")),
+   todayList(tp),
    festCard(isTeam()?me:gm),
-   pill("today",svgI(IC.music),L("आज के भजन — ","Today's bhajans — ")+tp.length,tSing.length?tSing.map(m=>m.name).join(", "):L("आज क्या गाएँगे? यहाँ दबाकर चुनें","What will you sing today? Tap to choose"),()=>go("prog"),tSing.length?el("span",{class:"pfaces"},tSing.slice(0,4).map(m=>avatar(m))):undefined),
+   isTeam()&&attendCard(),
+   nityaCard(),
    (()=>{const dm=delM.filter(x=>owns(x));return dm.length?binBox(dm.map(x=>binRow(x.name,L("आपकी हटाई गई प्रोफ़ाइल · ","Your deleted profile · ")+delB.filter(b=>b.memberId===x.id).length+L(" भजन"," bhajans"),()=>restoreM(x))),L("हटाई गई प्रोफ़ाइल","Deleted profile")):null})(),
-   nityaCard(),isTeam()&&attendCard(),admin&&devCard(),
-   el("div",{class:"sec"},el("h2",null,svgI(IC.users),L("भजन गाने वाले सदस्य","Bhajan singers"))),
-   team().length?el("div",{class:"pgrid"},order(team()).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
-   me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
-   el("div",{class:"sec"},el("h2",{style:"color:var(--grn)"},svgI(IC.user),L("अतिथि","Guests")+" ("+guests.length+")")),
-   guests.length?el("div",{class:"pgrid"},order(guests).map(ptile)):el("p",{class:"note"},L("अभी कोई अतिथि नहीं है।","No guests yet.")),
-   !gm&&el("button",{class:"btn",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अतिथि के रूप में जुड़ें","+ Join as a guest")),
-   el("div",{class:"sec"},el("h2",null,svgI(IC.music),"उत्सव भजन")),el("div",{class:"cats"},FESTS.map(festTile)),el("div",{class:"center",style:"margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"},tourBtn(),logoutBtn()),el("p",{class:"center",style:"color:var(--mut);font-size:12px;margin-top:6px"},L("ऐप संस्करण ","App version ")+APPV)]},
+   pill("ppl"+(hOpen.ppl?" open":""),svgI(IC.users),L("भजन मंडली के सदस्य","Bhajan team members"),tm.length+L(" सदस्य · "," members · ")+guests.length+L(" अतिथि · देखने के लिए दबाएँ"," guests · tap to see"),()=>hTog("ppl"),hArrow("ppl")),
+   hOpen.ppl&&el("div",{class:"card hbox"},
+    tm.length?el("div",{class:"pgrid"},order(tm).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
+    me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
+    el("h3",{style:"color:var(--grn);margin:14px 0 8px"},L("अतिथि","Guests")+" ("+guests.length+")"),
+    guests.length?el("div",{class:"pgrid"},order(guests).map(ptile)):el("p",{class:"note"},L("अभी कोई अतिथि नहीं है।","No guests yet.")),
+    !gm&&el("button",{class:"btn",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अतिथि के रूप में जुड़ें","+ Join as a guest"))),
+   pill("more"+(hOpen.more?" open":""),svgI(IC.book),L("और विकल्प","More"),L("उत्सव भजन · ऐप का परिचय · लॉग आउट","Festival folders · App tour · Log out"),()=>hTog("more"),hArrow("more")),
+   hOpen.more&&el("div",{class:"card hbox"},admin&&devCard(),
+    el("h3",{style:"margin:6px 0 8px"},L("उत्सव भजन","Festival bhajans")),el("div",{class:"cats"},FESTS.map(festTile)),
+    el("div",{class:"center",style:"margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"},tourBtn(),logoutBtn())),
+   el("p",{class:"center",style:"color:var(--mut);font-size:12px;margin-top:14px"},L("ऐप संस्करण ","App version ")+APPV)]},
  join(){return [joinForm(view.edit&&byId(members,view.edit))]},
  folder(){const m=byId(members,view.id);if(!m)return [el("p",{class:"note"},"फ़ोल्डर खुल रहा है…"),members.length?el("button",{class:"btn",onclick:()=>go("home")},L("होम पर जाएँ","Go to Home")):""];const list=bhajans.filter(b=>b.memberId===m.id);
   const own=canManage(m),groups=allCats().map(c=>[c,list.filter(b=>cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0))]).filter(g=>g[1].length||(own&&g[0].u&&g[0].owner===m.id));
