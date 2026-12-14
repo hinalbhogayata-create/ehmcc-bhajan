@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="50";
+const APPV="51";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -526,10 +526,11 @@ const pages={
    yrs.length>1&&el("div",{class:"seg",style:"margin:0 0 8px"},yrs.map(y=>el("button",{class:"chip"+(String(y)===yr?" sel":""),onclick:()=>{view.yr=y;render(true)}},String(y)))),
    el("p",{class:"note",style:"margin-top:0"},L("1 जनवरी से 31 दिसंबर तक · हर साल का रिकॉर्ड सेव रहता है","1 Jan to 31 Dec · every year's record is kept")),
    el("div",{class:"att"},rows.map(({m,c})=>el("div",{class:"arow"},(()=>{const a=avatar(m);a.classList.add("pimg");return a})(),el("b",{class:"uc"},m.name),el("i",null,c+L(" दिन"," days")))))]},
- gate(){const pw=el("input",{type:"password",id:"pw",autocomplete:"current-password",placeholder:"टीम पासवर्ड",style:"width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Hind,sans-serif;margin:4px 0"});
+ gate(){const pw=el("input",{type:"password",id:"pw",autocomplete:"current-password",placeholder:"पासवर्ड (टीम या आयोजक)",style:"width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Hind,sans-serif;margin:4px 0"});
   const enter=async()=>{const v=pw.value;if(!v.trim())return alertBox("पासवर्ड लिखें।");
-   if(!db)return alertBox(dbErr||"अभी डेटा से नहीं जुड़ पाए — इंटरनेट देखें।");try{await db.doc("teamKeys/"+uid).set({pw:v.trim(),at:Date.now()})}catch(e){pw.value="";return alertBox(e&&e.code==="permission-denied"?"पासवर्ड गलत है। आयोजक से सही पासवर्ड लें।":"अभी जाँच नहीं हो पाई — इंटरनेट देखें।")}
-   setRole("team");go(myMember()?"home":"join")};
+   if(!db)return alertBox(dbErr||"अभी डेटा से नहीं जुड़ पाए — इंटरनेट देखें।");let isAdm=false;try{await db.doc("teamKeys/"+uid).set({pw:v.trim(),at:Date.now()})}catch(e){if(!(e&&e.code==="permission-denied")){pw.value="";return alertBox("अभी जाँच नहीं हो पाई — इंटरनेट देखें।")}
+    try{await db.doc("adminKeys/"+uid).set({pw:v.trim(),at:Date.now()});isAdm=true}catch(e2){pw.value="";return alertBox("पासवर्ड गलत है। आयोजक से सही पासवर्ड लें।")}}
+   if(isAdm)admin=true;setRole("team");go(myMember()?"home":"join");if(isAdm)setTimeout(()=>alertBox(L("आप आयोजक (Admin) के रूप में अंदर आए ✓","You are in as organiser (Admin) ✓")),300)};
   pw.onkeydown=e=>{if(e.key==="Enter")enter()};
   if(view.focus)setTimeout(()=>pw.focus(),50);
   return [el("h2",{class:"center"},"स्वागत है 🙏".replace(" 🙏","")),el("p",{class:"center",style:"margin-top:-4px"},"आप कैसे आना चाहते हैं?"),
@@ -567,7 +568,7 @@ const pages={
    el("div",{class:"sec"},el("h2",{style:"color:var(--grn)"},svgI(IC.user),L("अतिथि","Guests")+" ("+guests.length+")")),
    guests.length?el("div",{class:"pgrid"},order(guests).map(ptile)):el("p",{class:"note"},L("अभी कोई अतिथि नहीं है।","No guests yet.")),
    !gm&&el("button",{class:"btn",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अतिथि के रूप में जुड़ें","+ Join as a guest")),
-   el("div",{class:"sec"},el("h2",null,svgI(IC.music),"उत्सव भजन")),el("div",{class:"cats"},FESTS.map(festTile)),el("p",{class:"center",style:"color:var(--mut);font-size:12px;margin-top:18px"},L("ऐप संस्करण ","App version ")+APPV)]},
+   el("div",{class:"sec"},el("h2",null,svgI(IC.music),"उत्सव भजन")),el("div",{class:"cats"},FESTS.map(festTile)),el("div",{class:"center",style:"margin-top:18px"},logoutBtn()),el("p",{class:"center",style:"color:var(--mut);font-size:12px;margin-top:6px"},L("ऐप संस्करण ","App version ")+APPV)]},
  join(){return [joinForm(view.edit&&byId(members,view.edit))]},
  folder(){const m=byId(members,view.id);if(!m)return [el("p",{class:"note"},"फ़ोल्डर खुल रहा है…"),members.length?el("button",{class:"btn",onclick:()=>go("home")},L("होम पर जाएँ","Go to Home")):""];const list=bhajans.filter(b=>b.memberId===m.id);
   const own=canManage(m),groups=allCats().map(c=>[c,list.filter(b=>cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0))]).filter(g=>g[1].length||(own&&g[0].u&&g[0].owner===m.id));
@@ -651,9 +652,13 @@ const pages={
     return el("div",null,el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c),onclick:()=>fi.click()},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,dimg[c.k]?"✓ बदलें":"तस्वीर लगाएँ")),fi,dimg[c.k]?el("button",{class:"btn o sm",style:"width:100%;margin-top:4px",onclick:async()=>{await db.doc("config/deity_"+c.k).delete();alertBox("तस्वीर हटा दी।")}},"हटाएँ"):"")}))),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"आयोजक के लिए"),el("p",null,"मंदिर का अपना बैनर लगाएँ — ऊपर की तस्वीर बदल जाएगी।"),el("button",{class:"btn o",onclick:()=>bf.click()},...ico("gal","बैनर बदलें")),bf,el("button",{class:"btn o",onclick:()=>lf.click()},...ico("gal","लोगो लगाएँ")),lf),
    hsCard(),
-   adminCard()]}
+   adminCard(),el("div",{class:"center",style:"margin-top:14px"},logoutBtn())]}
 };
 
+async function logout(){if(!confirm(L("लॉग आउट करें? आपकी प्रोफ़ाइल और भजन सुरक्षित रहेंगे — दोबारा पासवर्ड डालकर अंदर आ सकते हैं।","Log out? Your profile and bhajans stay safe.")))return;
+ if(db){await Promise.all(["teamKeys/","adminKeys/"].map(p=>db.doc(p+uid).delete().catch(()=>{})))}admin=false;setRole("");view={p:"gate"};try{history.replaceState({v:view},"")}catch(e){}render(true);scrollTo(0,0);
+ setTimeout(()=>alertBox(L("लॉग आउट हो गए। आपकी प्रोफ़ाइल और भजन सुरक्षित हैं — टीम या आयोजक पासवर्ड डालकर फिर अंदर आएँ।","Logged out. Your profile is safe — enter a password to come back in.")),200)}
+const logoutBtn=()=>el("button",{class:"btn o sm lout",onclick:logout},svgI(IC.lock),L("लॉग आउट","Log out")+(admin?L(" (आयोजक)"," (Admin)"):""));
 function adminCard(){if(admin)return el("div",{class:"card"},el("b",null,"आप आयोजक (Admin) के रूप में खुले हैं"),el("p",{style:"margin:4px 0"},"आप किसी का भी भजन / फ़ोल्डर सुधार या हटा सकते हैं, पासवर्ड, बैनर और लोगो बदल सकते हैं।"),
   el("button",{class:"btn o sm",onclick:async()=>{try{await db.doc("adminKeys/"+uid).delete()}catch(e){}admin=false;render(true)}},"Admin से बाहर निकलें"));
  const ap=el("input",{type:"password",id:"ap",placeholder:"आयोजक पासवर्ड",style:"width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Hind,sans-serif;margin:4px 0"});
