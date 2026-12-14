@@ -42,7 +42,7 @@ const CATS=[["ganesh","श्री गणेश जी","गणेश जी","
  return {k,c,g,f:f||0,em:{ganesh:"🐘",krishna:"🦚",ram:"🏹",hanuman:"🚩",shiv:"🔱",mata:"🦁",saraswati:"🦢",general:"🙏",janmashtami:"🦚",shivratri:"🔱",guest:"🌿"}[k]||"🙏",get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
 const FESTS=CATS.filter(c=>c.f===1),TCATS=CATS.filter(c=>c.f!==2);
 const cat=k=>k==="nitya"?NCAT:CATS.find(c=>c.k===k)||CATS[7];
-const APPV="39";
+const APPV="40";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -59,12 +59,15 @@ const normB=b=>({...b,title:cleanTitle(b.title,b.text),text:normT(b.text)});
 const SLBL=/^(दोहा|चौपाई|छंद|श्लोक|सोरठा)$/;
 function paintLyr(node,text,k,plain){if(plain)return paintStuti(node,text,k);const vs=normT(text).split(/\n\n+/).filter(Boolean),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
  node.style.setProperty("--k",k||"var(--acc)");
- node.replaceChildren(...vs.map((v,i)=>el("div",{class:"verse"+(i===0?" tek":"")+" n"+Math.min(v.split("\n").length,5)},vs.length>1?el("span",{class:"vl"},i===0?L("मुखड़ा / टेक","Chorus"):L("अंतरा ","Verse ")+i):null,
+ const dh=(vs[0]||"").split("\n")[0].replace(/[।॥|\s\d]+$/,"").trim(),isRep=v=>mk.has(v.split("\n").pop().replace(/[।॥\s]+$/,""));
+ node.replaceChildren(...vs.map((v,i)=>el("div",{class:"verse"+(i===0?" tek":"")+" n"+Math.min(v.split("\n").length,5)},vs.length>1?el("span",{class:"vl"},i===0?L("मुखड़ा / ध्रुव पंक्ति","Chorus"):L("अंतरा ","Verse ")+i):null,
   ...v.split("\n").map((ln,j)=>{const d=el("div",{class:"ln"+(j===0?" first":"")+(i>0&&mk.has(ln.replace(/[।॥\s]+$/,""))?" rep":"")});
-   ln.split(/([।॥|]+)/).forEach(p=>{if(!p)return;d.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});return d}))))}
-function paintStuti(node,text,k){node.style.setProperty("--k",k||"var(--acc)");
- node.replaceChildren(...normT(text).split(/\n\n+/).filter(Boolean).map(v=>{const ls=v.split("\n");const lb=SLBL.test(ls[0])?ls.shift():"";
-  return el("div",{class:"verse st n"+Math.min(ls.length,5)+(!lb&&ls.length===1?" hd":"")},lb?el("span",{class:"vl"},lb):null,...ls.map(ln=>{const d=el("div",{class:"ln"}),m=ln.match(/^(.*?)(\S+)\s*॥\s*(\d+\s*[कख]?)\s*॥\s*$/),body=m?m[1]:ln;body.split(/([।॥|]+)/).forEach(p=>{if(!p)return;d.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});if(m)d.append(el("span",{class:"nw"},m[2],el("span",{class:"dd"},"॥"),el("span",{class:"vn"},m[3].replace(/\s+/g," ")),el("span",{class:"dd"},"॥")));return d}))}))}
+   ln.split(/([।॥|]+)/).forEach(p=>{if(!p)return;d.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});return d}),
+  i>0&&dh&&!isRep(v)?el("div",{class:"dhr","aria-label":L("ध्रुव पंक्ति दोहराएँ","Repeat chorus")},el("span",{class:"dhi"},"↻"),dh+" …"):null)))}
+const SAMPUT="मंगल भवन अमंगल हारी। द्रवउ सो दसरथ अजिर बिहारी॥";
+function paintStuti(node,text,k){node.style.setProperty("--k",k||"var(--acc)");const sk=/सुन्दरकाण्ड/.test(text);
+ node.replaceChildren(...normT(text).split(/\n\n+/).filter(Boolean).flatMap(v=>{const ls=v.split("\n");const lb=SLBL.test(ls[0])?ls.shift():"";
+  return [el("div",{class:"verse st n"+Math.min(ls.length,5)+(!lb&&ls.length===1?" hd":"")},lb?el("span",{class:"vl"},lb):null,...ls.map(ln=>{const d=el("div",{class:"ln"}),m=ln.match(/^(.*?)(\S+)\s*॥\s*(\d+\s*[कख]?)\s*॥\s*$/),body=m?m[1]:ln;body.split(/([।॥|]+)/).forEach(p=>{if(!p)return;d.append(/^[।॥|]+$/.test(p)?el("span",{class:"dd"},p):p)});if(m)d.append(el("span",{class:"nw"},m[2],el("span",{class:"dd"},"॥"),el("span",{class:"vn"},m[3].replace(/\s+/g," ")),el("span",{class:"dd"},"॥")));return d})),sk&&(lb==="दोहा"||lb==="सोरठा")?el("div",{class:"smp"},SAMPUT):null]}).filter(Boolean))}
 try{fs=+localStorage.getItem("ehmccFs")||22}catch(e){}
 const setFs=v=>{fs=Math.max(14,Math.min(64,Math.round(v)));document.documentElement.style.setProperty("--fs",fs+"px");try{localStorage.setItem("ehmccFs",fs)}catch(e){}};
 setFs(fs);
