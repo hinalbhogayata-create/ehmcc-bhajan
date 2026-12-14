@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="53";
+const APPV="54";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -391,6 +391,27 @@ const SKW=/स्तोत्र|stotra|stotram|अष्टकम्|कवच�
 function isStotra(t,x){if(SKW.test(t||"")||/स्तोत्रम्|इति श्री/.test(x||""))return true;
  const w=((t||"")+" "+(x||"")).split(/[^\u0900-\u0963\u0966-\u097F]+/).filter(z=>z.length>1);if(w.length<16)return false;
  return w.filter(z=>/[्ः]$/.test(z)).length/w.length>=0.15}
+/* स्तोत्र मात्रा-सुधार: अक्षर (व्यंजन) वही रहते हैं, सिर्फ़ मात्रा / हलन्त / अनुस्वार शुद्ध पाठ से मिलाए जाते हैं */
+const stBase=c=>/[ऄ-हॐक़-ॡॲ-ॿ]/.test(c),stMark=c=>/[ऀ-ःऺ-ॏ॑-ॗॢॣ‌‍]/.test(c);
+const STG={"आ":"अ","ई":"इ","ऊ":"उ","ऐ":"ए","औ":"ओ","ॠ":"ऋ"},stNas=t=>/[ंँ]/.test(t.m)||!!t.n;
+function stU(x){const T=[];for(const c of x){const l=T[T.length-1];if(stBase(c))T.push({b:c,m:"",n:""});else if((stMark(c)||c===":")&&l&&l.b&&!l.n)l.m+=c;else if(l&&!l.b)l.s+=c;else T.push({s:c})}
+ const R=[];for(const t of T){const p=R[R.length-1];if(t.b&&/[ङञणनम]/.test(t.b)&&t.m==="्"&&p&&p.b)p.n+=t.b+t.m;else R.push(t)}
+ for(const t of R)if(t.b)t.k=String.fromCharCode((STG[t.b]||t.b).charCodeAt(0)+(stNas(t)?0xD700:0));return R}
+let STP=null;
+const loadSt=()=>STP||(STP=new Promise((ok,no)=>{if(window.STOTRA)return ok();const s=document.createElement("script");s.src="stotra.js?v="+APPV;s.onload=ok;s.onerror=no;document.head.append(s)}).then(()=>window.STOTRA.map(([t,x])=>{const u=stU(x).filter(k=>k.b);return {t,u,s:u.map(k=>k.k).join("")}})).catch(e=>{STP=null;throw e}));
+const stRe=(u,r)=>stNas(u)&&stNas(r)?r.b+r.m.replace(/[ंँ]/g,"")+u.m.replace(/[^ंँ]/g,"")+u.n:r.b+r.m+r.n;
+async function stFix(text){const S=await loadSt();let n=0,src="";
+ const lines=String(text).split("\n").map(l=>{const t=stU(l),us=t.filter(k=>k.b);return {l,t,us,k:us.map(k=>k.k).join("")}});
+ const cnt=S.map(()=>0);for(const L of lines)if(L.us.length>=6)S.forEach((s,i)=>{if(s.s.includes(L.k))cnt[i]++});
+ const best=S[cnt.indexOf(Math.max(...cnt))];
+ const out=lines.map(L=>{if(L.us.length<6)return L.l;let s=best,i=s.s.indexOf(L.k);if(i<0){if(L.us.length<10||!(s=S.find(x=>x.s.includes(L.k))))return L.l;i=s.s.indexOf(L.k)}
+  const map=new Map(L.us.map((u,j)=>[u,stRe(u,s.u[i+j])]));const nl=L.t.map(k=>k.b?map.get(k):k.s).join("");if(nl!==L.l){n++;src=src||s.t}return nl});
+ return {text:out.join("\n"),n,src}}
+function stNote(ta,getCat){const box=el("div",{class:"stfx",hidden:""});let done=false;
+ box.run=async()=>{if(done||getCat()!=="stotra"||!ta.value.trim())return;done=true;try{const orig=ta.value,r=await stFix(orig);if(!r.n||ta.value!==orig)return;ta.value=r.text;
+  box.replaceChildren(el("b",null,"✓ "+L(r.n+" पंक्तियों की मात्राएँ शुद्ध पाठ से सुधारी गईं — शब्द वही हैं",r.n+" lines: vowel marks corrected from the authentic text — words unchanged")),el("small",null,L("मिलान: ","Matched: ")+r.src),
+   el("button",{class:"btn o sm",onclick:()=>{ta.value=orig;box.replaceChildren(el("small",null,L("आपका डाला हुआ पाठ ही रखा गया।","Your text is kept as you entered it.")))}},L("जैसा डाला था वैसा रखें","Keep as I entered it")));box.hidden=false}catch(e){done=false}};
+ return box}
 function detectCat(t,x){if(isStotra(t,x))return "stotra";const norm=s=>String(s||"").normalize("NFC").replace(/ँ/g,"ं").replace(/़/g,"");const T=norm(t),X=norm(x),tl=String(t||"").toLowerCase(),xl=String(x||"").toLowerCase();
  const tok=h=>h.split(/[^\u0900-\u0963\u0966-\u097F]+/).filter(Boolean),TT=tok(T),XT=tok(X);const cnt=(h,w,tk)=>{if(w.includes(" ")){let n=0,i=0;while((i=h.indexOf(w,i))>-1){n++;i+=w.length}return n}let n=0;for(const z of tk)if(z===w||([...w].length>=4&&z.startsWith(w)))n++;return n};const sc={};
  for(const k in CATKW){let v=0;for(const w0 of CATKW[k]){const w=norm(w0);v+=cnt(X,w,XT)+3*cnt(T,w,TT)}for(const w of CATEN[k]){const re=new RegExp("\\b"+w+"\\b","g");v+=(xl.match(re)||[]).length+3*(tl.match(re)||[]).length}sc[k]=v*CATW[k]}
@@ -417,9 +438,9 @@ function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
    status.replaceChildren();review(list)
   }catch(e){status.replaceChildren(el("p",{class:"note"},e.user||"नहीं हो पाया। फिर कोशिश करें, या साफ़ फ़ोटो लें।"))}
   busy(false)}
- function review(list){const forms=list.map(x=>{const f={t:el("input",{type:"text",value:String(x.title||"भजन")}),b:el("textarea",{rows:"10"},String(x.text)),k:fixed||isU(ck)?ck:detectCat(x.title,x.text)};f.p=fixed?"":el("div",{class:"card",style:"padding:10px;margin:8px 0;border:2px solid var(--gold)"},el("b",null,L("यह भजन इस फ़ोल्डर में जाएगा (अपने आप चुना):","This bhajan will go in this folder (chosen automatically):")),el("small",{style:"display:block;color:var(--mut)"},L("गलत हो तो सही फ़ोल्डर पर दबाएँ","If wrong, tap the right folder")),(()=>{const w=catPicker(f.k,v=>f.k=v,member);w.style.flexWrap="wrap";return w})());return f});
+ function review(list){const forms=list.map(x=>{const f={t:el("input",{type:"text",value:String(x.title||"भजन")}),b:el("textarea",{rows:"10"},String(x.text)),k:fixed||isU(ck)?ck:detectCat(x.title,x.text)};f.n=stNote(f.b,()=>f.k==="stotra"||isStotra(f.t.value,f.b.value)?"stotra":"");f.p=fixed?"":el("div",{class:"card",style:"padding:10px;margin:8px 0;border:2px solid var(--gold)"},el("b",null,L("यह भजन इस फ़ोल्डर में जाएगा (अपने आप चुना):","This bhajan will go in this folder (chosen automatically):")),el("small",{style:"display:block;color:var(--mut)"},L("गलत हो तो सही फ़ोल्डर पर दबाएँ","If wrong, tap the right folder")),(()=>{const w=catPicker(f.k,v=>{f.k=v;f.n.run()},member);w.style.flexWrap="wrap";return w})());return f});
   const s=el("button",{class:"btn",onclick:async()=>{s.disabled=true;try{let last=null;while(forms.length){const f=forms[0];if(f.b.value.trim()){last=uidNew();const used=(review.used=review.used||{});const no=Math.max(nextNo(f.k),(used[f.k]||0)+1);used[f.k]=no;await save("bhajans",last,{memberId:member.id,cat:f.k,no,title:f.t.value.trim()||"भजन",text:f.b.value.trim(),at:Date.now()})}forms.shift()}fixed?(ck==="guest"?go("guest"):go("fest",{cat:ck})):go("folder",{id:member.id})}catch(e){s.disabled=false;alertBox("सेव नहीं हुआ। फिर दबाएँ।")}}},"फ़ोल्डर में सेव करें");
-  out.replaceChildren(el("p",{class:"note"},"एक बार जाँच लें, गलती हो तो यहीं सुधारें। सेव होते ही भजन को अपने आप नंबर मिल जाएगा।"),...forms.flatMap(f=>[f.p,f.t,f.b]),s)}
+  out.replaceChildren(el("p",{class:"note"},"एक बार जाँच लें, गलती हो तो यहीं सुधारें। सेव होते ही भजन को अपने आप नंबर मिल जाएगा।"),...forms.flatMap(f=>[f.p,f.t,f.b,f.n]),s);forms.forEach(f=>f.n.run())}
  const cropB=async f=>{const c=await cropper(f,{max:2200,title:L("सिर्फ़ भजन वाला हिस्सा चुनें","Keep only the bhajan part")});if(c)run(async()=>({images:[await toBlob(c)]}))};
  cam.onchange=()=>{const f=cam.files[0];cam.value="";if(f)cropB(f)};
  pick.onchange=()=>{const f=pick.files[0];pick.value="";if(!f)return;if(f.type==="application/pdf")run(async()=>({pdf:f}));else cropB(f)};
@@ -635,8 +656,8 @@ const pages={
   const inProg=todayIds().includes(b.id);
   const cp=el("button",{class:"btn o",onclick:()=>copy(shareText(b),cp,"कॉपी हो गया — WhatsApp में पेस्ट करें")},...ico("copy","शेयर के लिए कॉपी करें"));
   let editBox=null;
-  if(view.edit){const t=el("input",{type:"text",value:b.title}),x=el("textarea",{rows:"14"},b.text);let nk=b.cat;const fp=c.f?"":el("div",null,el("label",null,L("फ़ोल्डर","Folder")),(()=>{const w=catPicker(nk,v=>nk=v,m);w.style.flexWrap="wrap";return w})());
-   editBox=el("div",{class:"card"},el("h3",{style:"margin-top:0"},L("भजन एडिट करें","Edit bhajan")),el("p",{class:"sample"},L("नाम और शब्द यहीं बदलें, फिर नीचे 'सेव करें' दबाएँ।","Change the title and words here, then press 'Save' below.")),fp,el("label",null,L("भजन का नाम","Bhajan title")),t,el("label",null,L("भजन के शब्द","Bhajan words")),x,el("button",{class:"btn",onclick:async()=>{try{await save("bhajans",b.id,{...strip(b),tr:null,title:t.value.trim()||b.title,text:x.value.trim()||b.text,at:Date.now(),...(nk!==b.cat?{cat:nk,no:nextNo(nk)}:{})});go("bhajan",{id:b.id})}catch(e){alertBox("सेव नहीं हुआ।")}}},"सेव करें"),el("button",{class:"btn o",onclick:()=>go("bhajan",{id:b.id})},"रद्द करें"))}
+  if(view.edit){const t=el("input",{type:"text",value:b.title}),x=el("textarea",{rows:"14"},b.text);let nk=b.cat;const sn=stNote(x,()=>nk==="stotra"||isStotra(t.value,x.value)?"stotra":"");sn.run();const fp=c.f?"":el("div",null,el("label",null,L("फ़ोल्डर","Folder")),(()=>{const w=catPicker(nk,v=>{nk=v;sn.run()},m);w.style.flexWrap="wrap";return w})());
+   editBox=el("div",{class:"card"},el("h3",{style:"margin-top:0"},L("भजन एडिट करें","Edit bhajan")),el("p",{class:"sample"},L("नाम और शब्द यहीं बदलें, फिर नीचे 'सेव करें' दबाएँ।","Change the title and words here, then press 'Save' below.")),fp,el("label",null,L("भजन का नाम","Bhajan title")),t,el("label",null,L("भजन के शब्द","Bhajan words")),x,sn,el("button",{class:"btn",onclick:async()=>{try{await save("bhajans",b.id,{...strip(b),tr:null,title:t.value.trim()||b.title,text:x.value.trim()||b.text,at:Date.now(),...(nk!==b.cat?{cat:nk,no:nextNo(nk)}:{})});go("bhajan",{id:b.id})}catch(e){alertBox("सेव नहीं हुआ।")}}},"सेव करें"),el("button",{class:"btn o",onclick:()=>go("bhajan",{id:b.id})},"रद्द करें"))}
   setTimeout(()=>show(lang),0);
   return [el("div",{class:"row",style:"justify-content:space-between;flex-wrap:wrap"},canManage(m)&&!view.edit?el("button",{class:"btn sm",style:"background:#2e7d32;border-color:#2e7d32;color:#fff",onclick:()=>go("bhajan",{id:b.id,edit:1})},L("भजन एडिट करें","Edit bhajan")):el("span"),el("div",null,el("button",{class:"btn o sm","aria-label":"अक्षर छोटे",onclick:()=>size(-3)},"अ−"),el("button",{class:"btn o sm","aria-label":"अक्षर बड़े",onclick:()=>size(3)},"अ+"))),
    m&&el("div",{class:"row",style:"justify-content:center"},avatar(m),el("b",null,m.name)),!view.edit&&el("button",{class:"btn",style:"width:100%;font-size:20px;padding:14px;margin:8px 0",onclick:()=>{const t=todayIds();t.includes(b.id)&&lang==="hi"?sing(b.id,t):reader(title.textContent,cur,c.c,lang!=="hi"&&lang)}},L("⛶ पूरी स्क्रीन में गाएँ","⛶ Sing in full screen")),seg,sub,msg,editBox||body,
