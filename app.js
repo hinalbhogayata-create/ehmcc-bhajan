@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="51";
+const APPV="52";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -503,6 +503,27 @@ function devWatch(){if(!db||devSub)return;devSub=db.doc("config/devreq").onSnaps
 async function devSend(t,img){const d=await db.doc("config/devreq").get();let items=(d.exists&&Array.isArray(d.data().items))?d.data().items:[];
  items=[...items,{id:"r"+Date.now(),t:t.slice(0,2000),at:Date.now(),...(img?{img}:{})}].slice(-15).map((x,i,a)=>i<a.length-4?(({img,...r})=>r)(x):x);await db.doc("config/devreq").set({items})}
 function devCard(){return pill("devc",svgI(IC.tool),L("बदलाव बताएँ (सिर्फ़ आयोजक)","Ask for a change (organiser only)"),L("बोलकर बताइए — Claude ऐप में बदलाव कर देगा","Speak — Claude will change the app"),()=>go("dev"))}
+// step-by-step welcome tour for new users (Next / Back / Start)
+const TOUR=()=>[
+ ["logo",L("जय श्री राम 🙏 स्वागत है","Welcome 🙏"),L("यह EHMCC भजन टीम का अपना ऐप है — मंदिर के सभी भजन, हर गायक की फ़ोटो और नाम के साथ, एक ही जगह।","The EHMCC Bhajan Team app — all the Mandir's bhajans with each singer's photo and name, in one place.")],
+ ["user",L("1. अपनी प्रोफ़ाइल","1. Your profile"),L("अपनी फ़ोटो, नाम और 4 अंकों का गुप्त PIN डालें। PIN याद रखें — नया फ़ोन लेने पर इसी से आपके भजन वापस मिलेंगे।","Add your photo, name and a 4-digit PIN. Keep the PIN — it brings your bhajans back on a new phone."),1],
+ ["add",L("2. भजन जोड़ें","2. Add bhajans"),L("भजन के शब्द पेस्ट करें, या किताब की फ़ोटो / PDF डालें। ऐप अपने आप पढ़कर सही फ़ोल्डर (कृष्ण, राम, शिव, स्तोत्र…) में रख देगा। चाहें तो अपना फ़ोल्डर भी बना सकते हैं।","Paste the words or add a photo / PDF. The app reads it and puts it in the right folder. You can make your own folders too."),1],
+ ["list",L("3. आज के भजन","3. Today's bhajans"),L("भजन से पहले 'आज के भजन' में अपने भजन चुनें — पूरी टीम को आज की सूची दिख जाएगी।","Before the bhajan, pick yours in 'Today' — everyone sees today's list."),1],
+ ["book",L("4. पूरी स्क्रीन में गाएँ","4. Sing in full screen"),L("भजन दबाते ही बड़े अक्षरों में खुलता है। दो उँगलियों से अक्षर छोटे-बड़े करें। ऊपर कोने में हिंदी · ગુજરાતી · English चुनें।","A bhajan opens in big letters. Pinch with two fingers to resize. Pick हिंदी · ગુજરાતી · English at the top.")],
+ ["mic",L("5. LIVE भजन","5. LIVE bhajan"),L("गाते समय 'LIVE करें' दबाएँ — सबके फ़ोन पर वही भजन खुल जाएगा और हल्की घंटी बजेगी। घंटी ऊपर कोने के 🔔 बटन से चालू / बंद करें।","Press 'Go LIVE' while singing — the same bhajan opens on everyone's phone with a soft bell. Turn the bell on/off with 🔔 at the top."),1],
+ ["tick",L("6. आज की उपस्थिति","6. Attendance"),L("भजन में आ रहे हैं तो होम पर 'मैं आऊँगा ✓' दबाएँ। सबको दिखेगा कि आज कौन-कौन आ रहा है।","Coming today? Tap 'I'll come ✓' on Home — everyone sees who is coming."),1],
+ ["logo",L("7. मंदिर की नित्य स्तुति","7. Temple Nitya Stuti"),L("राम स्तुति, हनुमान चालीसा, संकटमोचन अष्टक और संपूर्ण सुंदर कांड — पुस्तक जैसे रंगों में, हमेशा ऐप में।","Ram Stuti, Hanuman Chalisa, Ashtak and the complete Sundar Kand — always in the app.")],
+ ["home",L("8. फ़ोन पर ऐप लगाएँ","8. Put it on your phone"),L("iPhone: Safari में नीचे Share (⬆) → 'Add to Home Screen'। Android: Chrome में ⋮ → 'Add to Home screen' / 'Install app'। फिर ऐप सीधे होम स्क्रीन से खुलेगा।","iPhone: Safari → Share (⬆) → 'Add to Home Screen'. Android: Chrome ⋮ → 'Install app'.")]];
+function tour(){const steps=TOUR().filter(x=>!x[3]||isTeam());let i=0;const ov=el("div",{class:"tour",role:"dialog","aria-label":L("ऐप कैसे चलाएँ","How to use")});
+ const done=()=>{try{localStorage.setItem("ehmccTour","1")}catch(e){}ov.remove()};
+ const draw=()=>{const [ic,t,d]=steps[i],last=i===steps.length-1;
+  ov.replaceChildren(el("div",{class:"tcard"},el("button",{class:"tskip",onclick:done},L("छोड़ें","Skip")),
+   el("div",{class:"tic"},ic==="logo"?el("img",{src:"img/logo-256.jpg",alt:""}):svgI(IC[ic])),el("h2",null,t),el("p",null,d),
+   el("div",{class:"tdots"},steps.map((_,k)=>el("span",{class:k===i?"on":""}))),
+   el("div",{class:"tbtns"},i?el("button",{class:"btn o",onclick:()=>{i--;draw()}},L("‹ पीछे","‹ Back")):el("span"),el("button",{class:"btn",onclick:()=>{if(last)done();else{i++;draw()}}},last?L("शुरू करें 🙏","Start 🙏"):L("आगे ›","Next ›")))))};
+ draw();document.body.append(ov)}
+const tourBtn=()=>el("button",{class:"btn o sm lout",onclick:tour},svgI(IC.book),L("ऐप कैसे चलाएँ?","How to use the app?"));
+const inviteText=()=>"🙏 जय श्री राम 🙏\n\n*EHMCC भजन टीम ऐप* — Edinburgh Hindu Mandir & Cultural Centre\n\nमंदिर के सभी भजन अब एक ही ऐप में — हर गायक की फ़ोटो और नाम के साथ।\n\n✨ *ऐप में क्या है:*\n• अपने भजन डालें — शब्द पेस्ट करें या किताब की फ़ोटो / PDF लें, ऐप खुद पढ़कर सही फ़ोल्डर में रखेगा\n• भजन बड़े अक्षरों में, पूरी स्क्रीन पर — हिंदी, ગુજરાતી या English अक्षरों में पढ़ें\n• 'आज के भजन' की सूची — सबको पता रहे कौन क्या गाएगा\n• LIVE भजन — जो गाया जा रहा है वो सबके फ़ोन पर अपने आप खुले\n• आज की उपस्थिति ✓\n• मंदिर की नित्य स्तुति — राम स्तुति, हनुमान चालीसा, संकटमोचन अष्टक, संपूर्ण सुंदर कांड\n• कोई लॉगिन / ईमेल नहीं, पूरी तरह मुफ़्त\n\n📲 *कैसे जुड़ें:*\n\n*भजन टीम के सदस्य:*\n1) यह लिंक खोलें: "+LINK+"#team\n2) टीम पासवर्ड डालें (आयोजक से WhatsApp ग्रुप में मिलेगा)\n3) अपनी फ़ोटो, नाम और 4 अंकों का PIN डालें\n4) अपने भजन जोड़ें 🎶\n\n*अतिथि (मेहमान):*\nयह लिंक खोलें — बिना पासवर्ड पढ़ें और अपना भजन डालें: "+LINK+"#guest\n\n📌 फ़ोन पर ऐप की तरह लगाएँ: iPhone — Safari में Share (⬆) → 'Add to Home Screen'; Android — Chrome में ⋮ → 'Install app'\n\nजय श्री राम 🙏";
 const pages={
  dev(){if(!admin)return [el("p",{class:"note"},L("यह हिस्सा सिर्फ़ आयोजक के लिए है।","Organiser only."))];devWatch();
   const ta=el("textarea",{rows:"5",placeholder:L("यहाँ बोलकर लिखें — कीबोर्ड का 🎤 माइक दबाएँ। जैसे: होम पेज पर बैनर थोड़ा छोटा करो","Speak or type the change you want")});let img="";
@@ -568,7 +589,7 @@ const pages={
    el("div",{class:"sec"},el("h2",{style:"color:var(--grn)"},svgI(IC.user),L("अतिथि","Guests")+" ("+guests.length+")")),
    guests.length?el("div",{class:"pgrid"},order(guests).map(ptile)):el("p",{class:"note"},L("अभी कोई अतिथि नहीं है।","No guests yet.")),
    !gm&&el("button",{class:"btn",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अतिथि के रूप में जुड़ें","+ Join as a guest")),
-   el("div",{class:"sec"},el("h2",null,svgI(IC.music),"उत्सव भजन")),el("div",{class:"cats"},FESTS.map(festTile)),el("div",{class:"center",style:"margin-top:18px"},logoutBtn()),el("p",{class:"center",style:"color:var(--mut);font-size:12px;margin-top:6px"},L("ऐप संस्करण ","App version ")+APPV)]},
+   el("div",{class:"sec"},el("h2",null,svgI(IC.music),"उत्सव भजन")),el("div",{class:"cats"},FESTS.map(festTile)),el("div",{class:"center",style:"margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"},tourBtn(),logoutBtn()),el("p",{class:"center",style:"color:var(--mut);font-size:12px;margin-top:6px"},L("ऐप संस्करण ","App version ")+APPV)]},
  join(){return [joinForm(view.edit&&byId(members,view.edit))]},
  folder(){const m=byId(members,view.id);if(!m)return [el("p",{class:"note"},"फ़ोल्डर खुल रहा है…"),members.length?el("button",{class:"btn",onclick:()=>go("home")},L("होम पर जाएँ","Go to Home")):""];const list=bhajans.filter(b=>b.memberId===m.id);
   const own=canManage(m),groups=allCats().map(c=>[c,list.filter(b=>cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0))]).filter(g=>g[1].length||(own&&g[0].u&&g[0].owner===m.id));
@@ -641,7 +662,9 @@ const pages={
   const lf=el("input",{type:"file",accept:"image/*",hidden:""});lf.onchange=async()=>{const f=lf.files[0];if(!f)return;try{const cv=await shrink(f,256,true);const x=cv.getContext("2d");const t=document.createElement("canvas");t.width=t.height=256;const tx=t.getContext("2d");tx.fillStyle="#fff";tx.fillRect(0,0,256,256);tx.drawImage(cv,0,0);const img=t.toDataURL("image/jpeg",.85);if(db)await db.doc("config/logo").set({img});else setLogo(img);alertBox("लोगो लग गया।")}catch(e){alertBox("लोगो सेव नहीं हुआ।")}};
   const tl=LINK+"#team",gl=LINK+"#guest";const c1=el("button",{class:"btn",onclick:()=>copy(tl,c1)},...ico("copy","टीम लिंक कॉपी करें")),c2=el("button",{class:"btn",onclick:()=>copy(gl,c2)},...ico("copy","गेस्ट लिंक कॉपी करें"));
   const np=el("input",{type:"text",placeholder:"नया टीम पासवर्ड",id:"np"}),sp=el("button",{class:"btn",onclick:async()=>{const v=np.value.trim();if(v.length<4)return alertBox("कम से कम 4 अक्षर का पासवर्ड रखें।");sp.disabled=true;try{await db.doc("secret/main").set({team:v,at:Date.now()});np.value="";alertBox("नया पासवर्ड सेव हो गया। यह पासवर्ड सिर्फ़ टीम को बताएँ।")}catch(e){alertBox("पासवर्ड सेव नहीं हुआ।")}sp.disabled=false}},"पासवर्ड सेव करें");
+  const ci=el("button",{class:"btn",onclick:()=>copy(inviteText(),ci,"कॉपी हो गया — WhatsApp में पेस्ट करें")},...ico("copy","निमंत्रण संदेश कॉपी करें"));
   return [el("h2",null,"QR कोड और लिंक"),
+   el("div",{class:"card"},el("h3",{style:"margin-top:0"},L("निमंत्रण संदेश (WhatsApp के लिए)","Invitation message")),el("p",{class:"sample",style:"margin:0 0 6px"},L("ऐप की विशेषताएँ, लिंक और जुड़ने का तरीका — एक बार में कॉपी करें। इसमें पासवर्ड नहीं है।","Features, links and how to join — copy in one tap. No password inside.")),el("pre",{class:"invt"},inviteText()),ci,tourBtn()),
    el("div",{class:"grid",style:"grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))"},
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:var(--acc)"},"भजन टीम"),el("p",null,"टीम के नए सदस्य स्कैन करें → पासवर्ड डालें → अपनी फ़ोटो और नाम से प्रोफ़ाइल बनाएँ"),qrBox(tl),c1),
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:#4f6b2a"},"अतिथि / Guest"),el("p",null,"अतिथि स्कैन करें → बिना पासवर्ड अतिथि भजन में अपना भजन डालें"),qrBox(gl),c2)),
@@ -686,7 +709,7 @@ let shown="",lastMe="";
 const NAV=()=>[["home","home",L("होम","Home")],["prog","list",L("आज के भजन","Today")],["attend","tick",L("उपस्थिति","Attendance")],["all","book",L("सभी भजन","All bhajans")],["invite","add",L("QR / जोड़ें","QR / Invite")]];
 const GNAV=()=>[["home","home",L("होम","Home")],["prog","list",L("आज के भजन","Today")],["all","book",L("सभी भजन","All bhajans")],["gate","lock",L("टीम में आएँ","Join team")]];
 const TEAMONLY=["invite","attend","dev"];
-function render(force){paintBell();if(ui==="en")queueMicrotask(()=>trNode(document.body));
+function render(force){paintBell();if((isTeam()||role==="guest")&&!document.querySelector(".tour")){let seen="1";try{seen=localStorage.getItem("ehmccTour")}catch(e){}if(!seen)setTimeout(()=>{if(!document.querySelector(".tour"))tour()},900)}if(ui==="en")queueMicrotask(()=>trNode(document.body));
  if(!isTeam()){if(role!=="guest"&&view.p!=="gate")view={p:"gate"};else if(role==="guest"&&(TEAMONLY.includes(view.p)||(view.p==="join"&&!(view.edit&&(byId(members,view.edit)||{}).guest))))view={p:"home"}}
  const p=view.p,key=p+(view.id||"")+(view.cat||"")+(view.edit||"");
  const tab={dev:"home",folder:"home",cat:"home",join:"home",fest:"home",guest:"home",bhajan:"all",nitya:"home"}[p]||p;
