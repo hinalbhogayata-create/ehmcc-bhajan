@@ -42,7 +42,7 @@ const CATS=[["ganesh","श्री गणेश जी","गणेश जी","
  return {k,c,g,f:f||0,em:{ganesh:"🐘",krishna:"🦚",ram:"🏹",hanuman:"🚩",shiv:"🔱",mata:"🦁",saraswati:"🦢",general:"🙏",janmashtami:"🦚",shivratri:"🔱",guest:"🌿"}[k]||"🙏",get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
 const FESTS=CATS.filter(c=>c.f===1),TCATS=CATS.filter(c=>c.f!==2);
 const cat=k=>k==="nitya"?NCAT:CATS.find(c=>c.k===k)||CATS[7];
-const APPV="36";
+const APPV="37";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -459,9 +459,8 @@ const pages={
   return [el("div",{class:"sec"},el("h2",null,svgI(IC.tick),L("आज की उपस्थिति","Present today")+" — "+p.length)),
    me&&el("button",{class:"btn big1"+(here?"":" o"),onclick:()=>markDay(me,!here)},here?L("✓ मैं आज उपस्थित हूँ (हटाने के लिए दबाएँ)","✓ I'm present today (tap to undo)"):L("✓ आज मैं भजन में आऊँगा","✓ I'll come to bhajan today")),
    p.length?el("div",{class:"pgrid"},p.map(ptile)):el("p",{class:"note"},L("अभी तक किसी ने टिक नहीं किया।","Nobody has ticked yet.")),
-   el("div",{class:"sec"},el("h2",null,svgI(IC.users),L(yr+" की उपस्थिति · 1 जनवरी से",yr+" attendance · from 1 Jan"))),
-   el("p",{class:"note",style:"margin-top:0"},L("कुल भजन दिन: ","Bhajan days: ")+N),
-   el("div",{class:"att"},rows.map(({m,c})=>el("div",{class:"arow"},(()=>{const a=avatar(m);a.classList.add("pimg");return a})(),el("b",{class:"uc"},m.name),el("span",null,c+"/"+N),el("i",null,N?Math.round(c*100/N)+"%":"–"))))]},
+   el("div",{class:"sec"},el("h2",null,svgI(IC.users),L(yr+" में कितने दिन आए · 1 जनवरी से","Days attended in "+yr+" · from 1 Jan"))),
+   el("div",{class:"att"},rows.map(({m,c})=>el("div",{class:"arow"},(()=>{const a=avatar(m);a.classList.add("pimg");return a})(),el("b",{class:"uc"},m.name),el("i",null,c+L(" दिन"," days")))))]},
  gate(){const pw=el("input",{type:"password",id:"pw",autocomplete:"current-password",placeholder:"टीम पासवर्ड",style:"width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:17px Hind,sans-serif;margin:4px 0"});
   const enter=async()=>{const v=pw.value;if(!v.trim())return alertBox("पासवर्ड लिखें।");
    if(!db)return alertBox(dbErr||"अभी डेटा से नहीं जुड़ पाए — इंटरनेट देखें।");try{await db.doc("teamKeys/"+uid).set({pw:v.trim(),at:Date.now()})}catch(e){pw.value="";return alertBox(e&&e.code==="permission-denied"?"पासवर्ड गलत है। आयोजक से सही पासवर्ड लें।":"अभी जाँच नहीं हो पाई — इंटरनेट देखें।")}
