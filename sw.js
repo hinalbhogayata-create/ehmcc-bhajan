@@ -1,5 +1,5 @@
 // EHMCC भजन टीम — service worker: ऐप तुरंत खुले (फ़ोन में रखी कॉपी से), और पीछे से नया संस्करण ले आए
-const C="ehmcc-v33",SHELL=["./","index.html","app.js","intro.js","nitya.js","firebase-config.js","app.webmanifest","fonts/fonts.css","img/banner.jpg","img/logo-256.jpg","img/icon-192.png"];
+const C="ehmcc-v36",SHELL=["./","index.html","app.js","intro.js","nitya.js","firebase-config.js","app.webmanifest","fonts/fonts.css","img/banner.jpg","img/logo-256.jpg","img/icon-192.png"];
 const CDN=/^https:\/\/(www\.gstatic\.com\/firebasejs\/|cdnjs\.cloudflare\.com\/ajax\/libs\/|cdn\.jsdelivr\.net\/npm\/[^/]+@\d)/;
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>fetch(new Request(u,{cache:"reload"})).then(r=>r.ok&&c.put(u,r)).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=="ehmcc-cdn").map(x=>caches.delete(x)))));self.clients.claim()});

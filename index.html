@@ -160,11 +160,24 @@ nav button{min-height:42px!important;padding:3px 2px!important;border-radius:999
 nav button svg{width:18px!important;height:18px!important}
 nav button.sel{background:#f3d28f;color:#163f29!important;box-shadow:none!important}
 main{padding-bottom:96px!important}
+.hbell{margin:0 0 0 auto;width:36px;height:36px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;padding:0;position:relative}
+.hbell svg{width:19px;height:19px}.hbell.on{background:#f3d28f;border-color:#f3d28f;color:#6e1420}.hbell.need::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#e0482c;border:1px solid #fff}
+header.top #hbell+#uil{margin-inline-start:6px}
+.btoast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 70px);z-index:40;background:#163f29;color:#fff;border:1px solid #c9a24a;border-radius:999px;padding:8px 16px;font:600 14px Hind,sans-serif;box-shadow:0 4px 14px #0004;max-width:92vw;text-align:center}
+.pill.mine .pt b{font-weight:800;font-size:16px;color:light-dark(#6e1420,#f3d28f)}
+.pill.attend>svg{color:var(--grn)}.pill.attend .bellt.on{background:var(--grn);border-color:var(--grn);color:#fff}
+.att{display:flex;flex-direction:column;gap:6px}.arow{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card)}.arow .pimg{width:32px!important;height:32px!important;border-radius:50%;object-fit:cover;font-size:15px!important;margin:0}.arow b{flex:1;font:600 15px Hind,sans-serif}.arow span{color:var(--mut);font-size:14px}.arow i{font-style:normal;font-weight:700;color:var(--grn);min-width:44px;text-align:end}
+/* verse layout by number of lines */
+.verse .ln{line-height:1.6}
+.verse.n2{text-align:center}.verse.n2 .ln+.ln{margin-top:.35em;padding-top:.35em;border-top:1px dashed color-mix(in srgb,var(--gold) 60%,transparent)}
+.verse.n3 .ln:last-of-type{margin-top:.45em;padding:.2em .7em;display:inline-block;border-radius:10px;background:color-mix(in srgb,var(--grn) 9%,transparent);color:light-dark(#1f5c3a,#9fd8b4);font-weight:600}
+.verse.n4 .ln:nth-of-type(3){margin-top:.7em}.verse.n4 .ln:nth-of-type(2),.verse.n4 .ln:nth-of-type(4){padding-bottom:.1em}
+.verse.n5 .ln:nth-of-type(odd):not(:first-of-type){margin-top:.7em}
 </style>
 </head>
 <body>
 <script src="intro.js"></script>
-<header class="top"><span id="logo"><img src="img/logo-256.jpg" width="40" height="40" alt="EHMCC लोगो"></span><b>EHMCC भजन टीम</b><button id="uil" class="btn sm" type="button">English</button><button id="inst" class="btn sm" hidden style="margin:0;background:#f6b93b;border-color:#f6b93b;color:#3a0a10">⬇ ऐप लगाएँ</button></header>
+<header class="top"><span id="logo"><img src="img/logo-256.jpg" width="40" height="40" alt="EHMCC लोगो"></span><b>EHMCC भजन टीम</b><button id="hbell" class="hbell on" type="button" aria-label="LIVE घंटी"></button><button id="uil" class="btn sm" type="button">English</button><button id="inst" class="btn sm" hidden style="margin:0;background:#f6b93b;border-color:#f6b93b;color:#3a0a10">⬇ ऐप लगाएँ</button></header>
 <div id="banner"><img src="img/banner.jpg" width="1400" height="700" alt="Edinburgh Hindu Mandir &amp; Cultural Centre — Bhajan Team, Bhajan Sharing"></div>
 <main id="app"><p class="note">खुल रहा है…</p></main>
 <nav id="nav"></nav>
