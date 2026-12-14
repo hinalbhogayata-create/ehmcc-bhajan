@@ -34,6 +34,8 @@ const IC={
  bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',
  tick:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>',
  srch:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+ pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+ share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/>',
  bellx:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4M3 3l18 18"/>',
  wand:'<path d="M4 20L16 8M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 11l.7 1.3L21 13l-1.3.7L19 15l-.7-1.3L17 13l1.3-.7z"/>'
 };
@@ -43,7 +45,7 @@ const CATS=[["ganesh","श्री गणेश जी","गणेश जी","
  return {k,c,g,f:f||0,em:{ganesh:"🐘",krishna:"🦚",ram:"🏹",hanuman:"🚩",shiv:"🔱",mata:"🦁",saraswati:"🦢",general:"🙏",janmashtami:"🦚",shivratri:"🔱",guest:"🌿"}[k]||"🙏",get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
 const FESTS=CATS.filter(c=>c.f===1),TCATS=CATS.filter(c=>c.f!==2);
 const cat=k=>k==="nitya"?NCAT:CATS.find(c=>c.k===k)||CATS[7];
-const APPV="44";
+const APPV="45";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -84,6 +86,7 @@ async function awake(on){awakeOn=on;
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&awakeOn){wl=null;awake(true)}});
 document.addEventListener("pointerdown",()=>{if(awakeOn&&!wl&&vid&&vid.paused)awake(true)},{passive:true});
 // pinch with two fingers to resize lyrics
+const pinch0=n=>n;
 function pinch(node){let d0=0,f0=fs;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
  node.addEventListener("touchstart",e=>{if(e.touches.length===2){d0=dist(e.touches);f0=fs}},{passive:true});
  node.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();setFs(f0*dist(e.touches)/d0)}},{passive:false});
@@ -96,22 +99,23 @@ function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"
  const body=el("div",{class:"rbody"}),pos=el("b",{style:"color:var(--mut);font-size:15px"});
  const apply=()=>ov.style.setProperty("--rfs",Math.round(base*rz)+"px");
  const zoom=f=>{rz=Math.max(.5,Math.min(2.5,rz*f));try{localStorage.setItem("ehmccRz",rz)}catch(e){}apply()};
- const show=(t,x,k,ro,pl)=>{base=fitSize(t,x);apply();const n=el("div",{class:"lyr"+(ro?" "+(ro===true?"ro":ro):"")});paintLyr(n,x,k,pl);body.replaceChildren(el("div",{class:"ttl"},t),n);ov.scrollTo(0,0)};
+ const show=(t,x,k,ro,pl)=>{base=fitSize(t,x);apply();const n=el("div",{class:"lyr"+(ro?" "+(ro===true?"ro":ro):"")});paintLyr(n,x,k,pl);body.replaceChildren(lch,el("div",{class:"ttl"},t),n);ov.scrollTo(0,0)};
+ {let d0=0,z0=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);ov.addEventListener("touchstart",e=>{if(e.touches.length===2){d0=dist(e.touches);z0=rz}},{passive:true});ov.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();rz=Math.max(.5,Math.min(2.5,z0*dist(e.touches)/d0));apply()}},{passive:false});ov.addEventListener("touchend",e=>{if(d0&&e.touches.length<2){d0=0;try{localStorage.setItem("ehmccRz",rz)}catch(x){}}},{passive:true});ov.addEventListener("gesturestart",e=>e.preventDefault())}
  const open=i=>{const b=findB(list[i]);if(!b)return;idx=i;pos.textContent=(i+1)+" / "+list.length;applyLang();lv();prev.disabled=i<=0;next.disabled=i>=list.length-1};
  const prev=el("button",{class:"btn o",onclick:()=>open(idx-1)},L("← पिछला","← Previous")),next=el("button",{class:"btn",onclick:()=>open(idx+1)},L("अगला भजन →","Next bhajan →"));
  const lbtn=el("button",{class:"btn sm lvb",hidden:""});const curId=()=>list?list[idx]:more;
- const lv=()=>{const id=curId();if(!isTeam()||!id){lbtn.hidden=true;return}lbtn.hidden=false;const on=live===id;lbtn.classList.toggle("on",on);lbtn.replaceChildren(el("span",{class:"rdot"}),on?L("LIVE है · बंद करें","LIVE · stop"):L("LIVE करें","Go LIVE"));
+ const lv=()=>{const id=curId();if(!isTeam()||!id){lbtn.hidden=true;return}lbtn.hidden=false;const on=live===id;lbtn.classList.toggle("on",on);lbtn.replaceChildren(el("span",{class:"rdot"}),on?L("LIVE चल रहा · बंद करें","LIVE · stop"):L("LIVE करें","Go LIVE"));
   lbtn.onclick=async()=>{lbtn.disabled=true;mySet=on?"":id;await setLive(on?"":id);lbtn.disabled=false;lv()}};ov._lv=lv;
  let rl="hi";try{rl=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!["hi","gu","ro"].includes(rl))rl="hi";
- const lch=el("div",{class:"chips",style:"width:100%;justify-content:center;flex-wrap:wrap;margin-top:4px"});
- const drawL=()=>lch.replaceChildren(...[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","English (ABC)"]].map(([k,t])=>el("button",{class:"chip sm"+(rl===k?" sel":""),onclick:()=>{rl=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}drawL();applyLang()}},t)));
+ const lch=el("div",{class:"lch",role:"group","aria-label":L("भाषा","Language")});
+ const drawL=()=>lch.replaceChildren(...[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","English"]].map(([k,t])=>el("button",{class:rl===k?"sel":"",onclick:()=>{rl=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}drawL();applyLang()}},t)));
  async function applyLang(){const b=findB(curId());if(!b)return;const k=cat(b.cat).c,pl=!!b.nitya;if(rl==="hi"){show(b.title,b.text,k,false,pl);return}
   body.replaceChildren(el("p",{class:"note"},L("भाषा बदल रहे हैं…","Changing language…")));const want=rl,id=b.id;
   try{const r=await translated(b,want);if(want!==rl||curId()!==id)return;show(r.title,r.text,k,want,pl)}catch(e){if(want!==rl)return;show(b.title,b.text,k,false,pl);body.prepend(el("p",{class:"note"},e.user||L("भाषा नहीं बदल सकी — इंटरनेट देखें।","Could not change language — check internet.")))}}
  let popped=false;const close=()=>{if(!ov.isConnected)return;ov.remove();awake(view.p==="bhajan");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!popped){try{history.back()}catch(e){}}};
  ov._close=()=>{popped=true;close()};
- ov.append(el("div",{class:"rbar"},el("button",{class:"btn o rback",onclick:close,"aria-label":L("वापस","Back")},L("← वापस","← Back")),el("span",{style:"flex:1;text-align:center;white-space:nowrap"},list&&list.length>1?pos:""),lbtn,more&&!findB(more).nitya?el("button",{class:"btn o sm",onclick:()=>{const id=list?list[idx]:more;popped=true;close();view={p:"bhajan",id};try{history.replaceState({v:view},"")}catch(e){}render(true);scrollTo(0,0)}},L("एडिट / शेयर","Edit / Share")):"",el("button",{class:"btn o sm","aria-label":"अक्षर छोटे",onclick:()=>zoom(.88)},"अ−"),el("button",{class:"btn o sm","aria-label":"अक्षर बड़े",onclick:()=>zoom(1.14)},"अ+")),
-  pinch(body),list&&list.length>1?el("div",{class:"rnav"},prev,next):"");ov.querySelector(".rbar").append(lch);
+ ov.append(el("div",{class:"rbar"},el("button",{class:"rback",onclick:close,"aria-label":L("वापस","Back")},"‹ "+L("वापस","Back")),el("span",{style:"flex:1"}),lbtn),
+  pinch0(body),list&&list.length>1?el("div",{class:"rnav"},prev,pos,next):"");
  document.querySelectorAll(".reader").forEach(r=>r.remove());document.body.append(ov);ov.tabIndex=-1;ov.focus();ov.onkeydown=e=>{if(e.key==="Escape")close();if(list&&e.key==="ArrowRight"&&idx<list.length-1)open(idx+1);if(list&&e.key==="ArrowLeft"&&idx>0)open(idx-1)};
  try{history.pushState({v:view,rd:1},"")}catch(e){}
  drawL();if(list)open(idx||0);else if(more)applyLang();else{lch.hidden=true;show(t,x,k,ro)}lv();awake(true);if(ui==="en")trNode(ov);
@@ -195,7 +199,9 @@ addEventListener("popstate",e=>{const r=document.querySelector(".reader");if(r&&
 async function copy(t,b,ok){try{await navigator.clipboard.writeText(t);if(b){const o=b.lastChild.textContent;b.lastChild.textContent=ok||"कॉपी हो गया";setTimeout(()=>b.lastChild.textContent=o,2500)}}catch(e){alertBox("कॉपी नहीं हो सका।")}}
 
 function noBox(b){const c=cat(b.cat);return el("div",{class:"no",style:"background:"+c.c},c.s,el("span",null,"#"+(b.no||"?")))}
-function bhajanRow(b,showSinger=true){const m=byId(members,b.memberId);return el("button",{class:"card row item",onclick:()=>sing(b.id)},noBox(b),el("div",{style:"flex:1"},el("b",null,b.title||"भजन"),el("small",null,showSinger&&m?m.name:cat(b.cat).n)),showSinger?avatar(m):null)}
+function bhajanRow(b,showSinger=true){const m=byId(members,b.memberId);const main=el("button",{class:"card row item",onclick:()=>sing(b.id)},noBox(b),el("div",{style:"flex:1"},el("b",null,b.title||"भजन"),el("small",null,showSinger&&m?m.name:cat(b.cat).n)),showSinger?avatar(m):null);
+ if(b.nitya||!isTeam())return main;const sh=el("button",{class:"bico","aria-label":L("शेयर के लिए कॉपी करें","Copy to share"),onclick:async()=>{try{await navigator.clipboard.writeText(shareText(b));sh.classList.add("ok");setTimeout(()=>sh.classList.remove("ok"),1800);alertBox(L("कॉपी हो गया — WhatsApp में पेस्ट करें","Copied — paste in WhatsApp"))}catch(e){alertBox("कॉपी नहीं हो सका।")}}},svgI(IC.share));
+ return el("div",{class:"brow"},main,el("div",{class:"bcol"},sh,canManage(m)?el("button",{class:"bico","aria-label":L("भजन एडिट करें","Edit bhajan"),onclick:()=>go("bhajan",{id:b.id,edit:1})},svgI(IC.pen)):null))}
 
 async function shrink(f,max,square){const bm=await createImageBitmap(f);const c=document.createElement("canvas");
  if(square){const s=Math.min(bm.width,bm.height);c.width=c.height=max;c.getContext("2d").drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,max,max)}
@@ -663,6 +669,7 @@ render(true);
   const regSW=()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})}).catch(()=>{});
   // register after the page has loaded, so saving the offline copy does not slow the first opening
   if(document.readyState==="complete")setTimeout(regSW,2500);else addEventListener("load",()=>setTimeout(regSW,2500));
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl&&!document.querySelector(".reader,.crop")){rl=true;location.reload()}})}
+  const tryRl=()=>{if(had&&!rl&&!document.querySelector(".reader,.crop")&&!document.querySelector("textarea:not(:placeholder-shown)")){rl=true;location.reload();return true}};let pend=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!tryRl())pend=true});document.addEventListener("visibilitychange",()=>{if(pend&&document.visibilityState==="visible")tryRl()});setInterval(()=>{if(pend)tryRl()},4000)}
 })();
 }
