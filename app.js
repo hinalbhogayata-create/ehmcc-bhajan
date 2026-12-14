@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="56";
+const APPV="57";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -298,7 +298,7 @@ function joinForm(edit,guest){const ro=roNote();if(ro)return ro;
 async function pdfImages(f){await loadPdf();if(!window.pdfjsLib)throw{user:"PDF पढ़ने का हिस्सा लोड नहीं हुआ। पन्ने की फ़ोटो लें।"};
  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;if(doc.numPages>10)throw{user:"एक बार में 10 पन्नों तक की PDF डालें।"};
- const out=[];for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const v=pg.getViewport({scale:1});const vp=pg.getViewport({scale:1400/Math.max(v.width,v.height)});const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;out.push(await toBlob(c))}return out}
+ const out=[];for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const v=pg.getViewport({scale:1});const vp=pg.getViewport({scale:2400/Math.max(v.width,v.height)});const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;out.push(await toBlob(c))}return out}
 
 // ---- language tools (no login needed) ----
 const IND=[[0x0A80,"gu"],[0x0980,"bn"],[0x0A00,"pa"],[0x0B00,"or"]];
@@ -344,18 +344,6 @@ const toRoman=t=>t.split("\n").map(l=>l.replace(/[ऀ-ॿ]+/g,w=>/^[।॥]+$/.t
 let tessW=null;
 const loadPdf=()=>window.pdfjsLib?Promise.resolve():loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js").catch(()=>{});
 function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)})}
-async function ocr(images,say){if(!window.Tesseract){say("फ़ोटो पढ़ने का हिस्सा लोड हो रहा है (पहली बार थोड़ा समय लगेगा)…");try{await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js")}catch(e){throw{user:"फ़ोटो पढ़ने का हिस्सा लोड नहीं हुआ। इंटरनेट देखें, या बोल पेस्ट करें।"}}}
- let all=[],lg="";for(let i=0;i<images.length;i++){say(L("पन्ना ","Page ")+(i+1)+"/"+images.length+L(" पढ़ रहे हैं…"," – reading…"));
-  const img=await prepImg(images[i]);
-  // 1st pass: find out which script the page is in
-  if(lg){await tessLang(lg,say);all.push(cleanOcr((await tessW.recognize(img)).data,lg));continue}
-  await tessLang("hin+guj+eng",say);const r1=(await tessW.recognize(img)).data;
-  const t1=r1.text||"",G=(t1.match(/[઀-૿]/g)||[]).length,D=(t1.match(/[ऀ-ॿ]/g)||[]).length,E=(t1.match(/[A-Za-z]/g)||[]).length;
-  if(G+D<E*.7){all.push(cleanOcr(r1,"eng"));continue}
-  // 2nd pass: read again with only that one script, so letters don't get mixed
-  lg=G>=D?"guj":"hin";await tessLang(lg,say);const r2=(await tessW.recognize(img)).data;
-  all.push(cleanOcr(r2,lg))}
- return all.join("\n\n")}
 let tessCur="";
 async function tessLang(l,say){if(tessCur===l)return;say(L("अक्षर पहचानना सीख रहे हैं…","Learning the letters…"));
  if(!tessW)tessW=await Tesseract.createWorker(l.split("+"));else await tessW.reinitialize(l.split("+"));tessCur=l}
@@ -369,15 +357,39 @@ async function prepImg(b){const bm=await createImageBitmap(b);const m=Math.max(b
  const med=Float32Array.from(bl).sort()[n>>1];
  for(let p=0,q=0;q<n;p+=4,q++){const v=.3*d[p]+.59*d[p+1]+.11*d[p+2];d[p]=d[p+1]=d[p+2]=bl[q]<med*.5?255:Math.min(255,v/Math.max(bl[q],1)*235);d[p+3]=255}
  x.putImageData(id,0,0);return c}
-// drop noise lines (page edges, shadows) and stray English/symbol "code" inside Hindi/Gujarati lines
+async function ocr(images,say){if(!window.Tesseract){say("फ़ोटो पढ़ने का हिस्सा लोड हो रहा है (पहली बार थोड़ा समय लगेगा)…");try{await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js")}catch(e){throw{user:"फ़ोटो पढ़ने का हिस्सा लोड नहीं हुआ। इंटरनेट देखें, या बोल पेस्ट करें।"}}}
+ let all=[],lg="";for(let i=0;i<images.length;i++){const pg=images.length>1?L("पन्ना ","Page ")+(i+1)+"/"+images.length+" — ":"";say(pg+L("पढ़ रहे हैं…","reading…"));
+  const bm=await createImageBitmap(images[i]),W=bm.width,H=bm.height,k1=Math.min(1.5,1400/Math.max(W,H));
+  // 1st pass: which script, and how big the letters are
+  await tessLang(lg||"hin+guj+eng",say);const r1=(await tessW.recognize(ocrCanvas(bm,k1))).data;
+  if(!lg){const t1=r1.text||"",G=(t1.match(/[઀-૿]/g)||[]).length,D=(t1.match(/[ऀ-ॿ]/g)||[]).length,E=(t1.match(/[A-Za-z]/g)||[]).length;
+   if(G+D<E*.7){all.push(cleanOcr(r1,"eng"));continue}lg=G>=D?"guj":"hin";await tessLang(lg,say)}
+  const hs=(r1.lines||[]).filter(l=>l.confidence>30&&l.bbox).map(l=>(l.bbox.y1-l.bbox.y0)/k1).sort((a,b)=>a-b),lh=hs.length?hs[hs.length>>1]:Math.max(W,H)/30;
+  // read 3 times (2 letter sizes + cleaned photo); for every line keep the most complete, surest reading
+  const got=[],runs=[[46,0],[32,0],[46,1]];
+  for(let j=0;j<runs.length;j++){say(pg+L("ध्यान से पढ़ रहे हैं… ","Reading carefully… ")+(j+1)+"/"+runs.length);const [t,pre]=runs[j],k=Math.max(.15,Math.min(2.5,t/lh,3600/Math.max(W,H)));
+   let c=ocrCanvas(bm,k),kk=k;if(pre){const w0=c.width;c=await prepImg(await toBlob(c));kk=k*c.width/w0}const r=(await tessW.recognize(c)).data;
+   for(const l of r.lines||[])if(l.bbox&&String(l.text||"").trim()){const g=ocrBox(l);got.push({l,x0:g.x0/kk,x1:g.x1/kk,y0:g.y0/kk,y1:g.y1/kk,n:((l.text||"").match(/[ऀ-ॿ઀-૿]/g)||[]).length})}}
+  all.push(cleanOcr({lines:mergeOcr(got)},lg))}
+ return all.join("\n\n")}
+// where a line really is: from its words (the line box can be huge on a bent page)
+const ocrBox=l=>{const ws=(l.words||[]).filter(w=>w.bbox&&/[ऀ-ॿ઀-૿]{2}/.test(w.text||""));if(!ws.length)return l.bbox;const md=a=>a.sort((x,y)=>x-y)[a.length>>1];
+ const cy=md(ws.map(w=>(w.bbox.y0+w.bbox.y1)/2)),h=md(ws.map(w=>w.bbox.y1-w.bbox.y0));return {x0:Math.min(...ws.map(w=>w.bbox.x0)),x1:Math.max(...ws.map(w=>w.bbox.x1)),y0:cy-h/2,y1:cy+h/2}};
+const ocrCanvas=(bm,k)=>{const c=document.createElement("canvas");c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);return c};
+function mergeOcr(got){const ov=(a0,a1,b0,b1)=>Math.max(0,Math.min(a1,b1)-Math.max(a0,b0))/Math.max(1,Math.min(a1-a0,b1-b0));const cl=[];
+ for(const g of got.sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1))){if(!g.n)continue;const c=cl.find(c=>ov(c.y0,c.y1,g.y0,g.y1)>.5&&ov(c.x0,c.x1,g.x0,g.x1)>.3);if(c)c.m.push(g);else cl.push({y0:g.y0,y1:g.y1,x0:g.x0,x1:g.x1,m:[g]})}
+ return cl.sort((a,b)=>(a.y0+a.y1)/2-(b.y0+b.y1)/2||a.x0-b.x0).map(c=>{const mx=Math.max(...c.m.map(g=>g.n));return c.m.filter(g=>g.n>=mx*.75).sort((a,b)=>b.l.confidence-a.l.confidence)[0].l})}
+// drop page-edge noise; never drop a real line just because the reader was unsure
 function cleanOcr(r,lg){const lines=(r.lines&&r.lines.length)?r.lines:(r.text||"").split("\n").map(t=>({text:t,confidence:100,words:[]}));const out=[];
  for(const ln of lines){let t=String(ln.text||"").replace(/\n/g," ").trim();if(!t){out.push("");continue}
   const ws=(ln.words||[]).filter(w=>w.text&&w.text.trim()),conf=ws.length?ws.reduce((a,w)=>a+w.confidence,0)/ws.length:ln.confidence;
-  if(lg!=="eng"){t=t.split(/\s+/).filter(w=>!/[A-Za-z]/.test(w)||/[ऀ-૿]/.test(w)).join(" ").replace(/[A-Za-z]/g,"");
-   t=t.replace(/[^ऀ-૿0-9\s,.!?'"()\-–—:;।॥|]/g,"").replace(/\|{1,2}/g,m=>m.length>1?"॥":"।").replace(/\s{2,}/g," ").trim()}
-  const words=t.split(/\s+/).filter(Boolean),tiny=words.filter(w=>[...w].length<=2).length;
-  if(!words.length||conf<55||(words.length>=2&&tiny/words.length>.75&&conf<80)||!/[अ-हઅ-હA-Za-z]/.test(t))continue;
-  if(lg!=="eng")t=t.replace(/^(?:[0-9०-९૦-૯।॥.,:;!?'"()\-–—]+\s+|[क-हક-હ]\s+(?=\S{3}))+/,"").trim();if(lg!=="eng"&&t.replace(/\s/g,"").length<=2&&!/ॐ|ૐ/.test(t))continue;
+  if(lg==="eng"){if(conf<40||!/[A-Za-z]{2}/.test(t))continue;out.push(t);continue}
+  if(ws.length>1){const ed=w=>{const s=w.text.trim(),d=(s.match(/[ऀ-ॿ઀-૿]/g)||[]).length;return !d||(d<=1&&w.confidence<60)};while(ws.length&&ed(ws[0]))ws.shift();while(ws.length&&ed(ws[ws.length-1])&&!/[।॥|]/.test(ws[ws.length-1].text))ws.pop();if(ws.length)t=ws.map(w=>w.text.trim()).join(" ")}
+  t=t.split(/\s+/).filter(w=>!/[A-Za-z]/.test(w)||/[ऀ-૿]/.test(w)).join(" ").replace(/[A-Za-z]/g,"");
+  t=t.replace(/[^ऀ-૿0-9\s,!?'"()\-–—:;।॥|]/g," ").replace(/\|{2}|।।|॥\s*[|।!]+/g,"॥").replace(/[|]/g,"।").replace(/(^|\s)[!:;,'"()\-–—]+(?=\s|$)/g," ").replace(/[!:;,'"()]+$/,"").replace(/^[!:;,'"()।॥\s]+/,"").replace(/\s{2,}/g," ").trim();
+  t=t.replace(/^(?:[0-9०-९૦-૯]+\s+)+/,"").trim();t=t.replace(/।\s+(?=[।॥])/g,"").replace(/([^\s\-–—])[-–—]+(?=\s|$)/g,"$1").replace(/ं?\u0951/g,"ं").replace(/ં?\u0951/g,"ં").replace(/[\u0952\u0953\u0954]/g,"");
+  const dv=(t.match(/[अ-ह઀-૿ऀ-ॿ]/g)||[]).length,nonsp=t.replace(/\s/g,"").length;
+  if(!/[क-हઅ-હअ-औ][ऀ-ॿ઀-૿]/.test(t)||dv<nonsp*.5)continue;
   out.push(t)}
  return out.join("\n").replace(/\n{3,}/g,"\n\n").trim()}
 async function pdfText(f){await loadPdf();if(!window.pdfjsLib)return "";pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -400,29 +412,36 @@ function stU(x){const T=[];for(const c of x){const l=T[T.length-1];if(stBase(c))
  const R=[];for(const t of T){const p=R[R.length-1];if(t.b&&/[ङञणनम]/.test(t.b)&&t.m==="्"&&p&&p.b)p.n+=t.b+t.m;else R.push(t)}
  for(const t of R)if(t.b)t.k=String.fromCharCode((STG[t.b]||t.b).charCodeAt(0)+(stNas(t)?0xD700:0));return R}
 let STP=null;
-const loadSt=()=>STP||(STP=new Promise((ok,no)=>{if(window.STOTRA)return ok();const s=document.createElement("script");s.src="stotra.js?v="+APPV;s.onload=ok;s.onerror=no;document.head.append(s)}).then(()=>window.STOTRA.map(([t,x])=>{const u=stU(x).filter(k=>k.b);return {t,u,s:u.map(k=>k.k).join("")}})).catch(e=>{STP=null;throw e}));
-const stRe=(u,r)=>stNas(u)&&stNas(r)?r.b+r.m.replace(/[ंँ]/g,"")+u.m.replace(/[^ंँ]/g,"")+u.n:r.b+r.m+r.n;
+const loadSt=()=>STP||(STP=new Promise((ok,no)=>{if(window.STOTRA)return ok();const s=document.createElement("script");s.src="stotra.js?v="+APPV;s.onload=ok;s.onerror=no;document.head.append(s)}).then(()=>loadNit().catch(()=>{})).then(()=>window.STOTRA.concat((window.NITYA||[]).map(b=>[b.title,b.text])).map(([t,x])=>{const u=stU(x).filter(k=>k.b);return {t,x,u,s:u.map(k=>k.k).join("")}})).catch(e=>{STP=null;throw e}));
+const stRe=(u,r)=>stNas(u)&&stNas(r)&&!/ँ/.test(r.m)?r.b+r.m.replace(/[ंँ]/g,"")+u.m.replace(/[^ंँ]/g,"")+u.n:r.b+r.m+r.n;
 const stLoose=s=>stU(s).filter(k=>k.b&&k.b!=="ॐ").map(k=>String.fromCharCode((STG[k.b]||k.b).charCodeAt(0))).join("");
 function stLev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(c[j]<lo)lo=c[j]}if(lo>max)return max+1;p=c}return p[b.length]}
+const stLcs=(a,b)=>{let p=new Array(b.length+1).fill(0);for(let i=1;i<=a.length;i++){const c=[0];for(let j=1;j<=b.length;j++)c[j]=a[i-1]===b[j-1]?p[j-1]+1:Math.max(p[j],c[j-1]);p=c}return p[b.length]};
 const stTol=n=>Math.max(1,Math.floor(n/4));
 async function stFix(text){const S=await loadSt();let n=0,src="";
- S.forEach(s=>{if(!s.L){s.L=window.STOTRA[S.indexOf(s)][1].split("\n").map(l=>({l,k:stLoose(l)})).filter(x=>x.k.length>=4)}});
+ S.forEach(s=>{if(!s.G){s.G=s.x.split("\n").flatMap(l=>l.split(/(?<=।)\s*/)).map(l=>({l:l.trim(),k:stLoose(l)})).filter(x=>x.k.length>=3)}});
  const lines=String(text).split("\n").map(l=>{const t=stU(l),us=t.filter(k=>k.b);return {l,t,us,k:us.map(k=>k.k).join(""),q:stLoose(l)}});
  const big=lines.filter(L=>L.q.length>=6);if(!big.length)return {text,n:0,src:""};
- /* सबसे मिलता स्तोत्र: हर पंक्ति ठीक या लगभग (¼ तक अंतर) मिले */
- const near=(L,s)=>{let b=null;const t=stTol(L.q.length);s.L.forEach((r,i)=>{for(const [k,l,w] of [[r.k,r.l,1],...(s.L[i+1]?[[r.k+s.L[i+1].k,r.l+" "+s.L[i+1].l,2]]:[])]){const d=stLev(L.q,k,t);if(d<=t&&(!b||d<b.d))b={d,l,i}}});return b};
- let best=null,bc=0;S.forEach(s=>{let c=0;if(!big.some(L=>s.s.includes(L.k)||s.L.some(r=>r.k.slice(0,3)===L.q.slice(0,3))))return;for(const L of big)if(s.s.includes(L.k)||near(L,s))c++;if(c>bc){bc=c;best=s}});
+ /* पंक्ति को शुद्ध पाठ के 1 या 2 टुकड़ों (आधी/पूरी पंक्ति) से मिलाएँ; ¼ तक अंतर चलेगा */
+ const near=(L,s,tol,from)=>{from=from||0;const T=tol||stTol(L.q.length);let b=null;const scan=(i0,i1,t)=>{for(let i=i0;i<i1;i++){let k="",l="";for(let w=0;w<2&&i+w<s.G.length;w++){k+=s.G[i+w].k;l+=(w?" ":"")+s.G[i+w].l;if(k.length>L.q.length+t)break;const d=stLev(L.q,k,t);if(d<=t&&(!b||d<b.d))b={d,l,g:i,e:i+w}}}};scan(from,s.G.length,T);if(!b&&from)scan(0,from,Math.floor(T/2));return b};
+ const quick=(L,s)=>s.G.some(r=>r.k.slice(0,3)===L.q.slice(0,3));
+ let best=null,bc=0;S.forEach(s=>{if(!big.some(L=>s.s.includes(L.k)||quick(L,s)))return;let c=0;for(const L of big)if(s.s.includes(L.k)||near(L,s))c++;if(c>bc){bc=c;best=s}});
  if(!best||bc<Math.min(3,big.length)||bc<big.length*0.4)return {text,n:0,src:""};
- const out=lines.map((L,li)=>{let nl=L.l;
-  const tk=stLoose(best.t.replace(/\s*\(.*?\)|\s*[१-९]$/g,"")),tl=Math.ceil(tk.length*0.4);
-  if(li<2&&L.q.length>=3&&L.q.length<=tk.length+3&&stLev(L.q,tk,tl)<=tl)nl=best.t.replace(/\s*\(.*?\)|\s*[१-९]$/g,"").trim();
-  else if(L.us.length>=6&&best.s.includes(L.k)){const i=best.s.indexOf(L.k);const map=new Map(L.us.map((u,j)=>[u,stRe(u,best.u[i+j])]));nl=L.t.map(k=>k.b?map.get(k):k.s).join("")}
-  else if(L.q.length>=6){const m=near(L,best);if(m)nl=m.l}
-  if(nl!==L.l){n++;src=best.t}return nl});
+ const tk=stLoose(best.t.replace(/\s*\(.*?\)|\s*[१-९]$/g,"")),tl=Math.ceil(tk.length*0.4);
+ let pe=-1;const R=lines.map((L,li)=>{const r=(()=>{if(li<2&&L.q.length>=3&&L.q.length<=tk.length+3&&stLev(L.q,tk,tl)<=tl)return {nl:best.t.replace(/\s*\(.*?\)|\s*[१-९]$/g,"").trim()};
+  if(L.us.length>=6&&best.s.includes(L.k)){const i=best.s.indexOf(L.k);const map=new Map(L.us.map((u,j)=>[u,stRe(u,best.u[i+j])]));const m=L.q.length>=4?near(L,best,Math.max(2,stTol(L.q.length)),pe+1):null;if(m&&m.d>0&&m.d<=stTol(L.q.length))return {nl:m.l,g:m.g,e:m.e};return {nl:L.t.map(k=>k.b?map.get(k):k.s).join(""),g:m&&m.g,e:m&&m.e}}
+  if(L.q.length>=6){const m=near(L,best,0,pe+1);if(m)return {nl:m.l,g:m.g,e:m.e}}return {nl:L.l}})();if(r.e!=null)pe=r.e;return r});
+ /* बीच की बिगड़ी पंक्ति: ऊपर-नीचे की पंक्तियाँ मिल गईं तो बीच वाला टुकड़ा, आधे तक अंतर पर भी */
+ for(let pass=0,ch=1;ch&&pass<4;pass++){ch=0;for(let i0=0;i0<R.length;i0++){const i=pass%2?R.length-1-i0:i0;const L=lines[i];if(R[i].g!=null||L.q.length<4)continue;let a=i-1;while(a>=0&&lines[a].q.length<4)a--;let b=i+1;while(b<R.length&&lines[b].q.length<4)b++;
+  const pa=a>=0?R[a]:null,pb=b<R.length?R[b]:null;let g=pa&&pa.e!=null?pa.e+1:pb&&pb.g!=null?pb.g-1:null;if(g==null||g<0||!(pa&&pa.e!=null)&&!(pb&&pb.g!=null))continue;
+  if(pa&&pa.e!=null&&pb&&pb.g!=null&&pb.g-pa.e<2)continue;
+  let c=null;for(const w of [0,1]){if(g+w>=best.G.length)break;const k=best.G.slice(g,g+w+1).map(x=>x.k).join(""),t=Math.ceil(Math.max(k.length,L.q.length)*.5),d=stLev(L.q,k,t);if((d<=t||stLcs(L.q,k)>=Math.max(k.length,L.q.length)*.55)&&(!c||d<c.d))c={d,l:best.G.slice(g,g+w+1).map(x=>x.l).join(" "),g,e:g+w}}
+  if(c){R[i]={nl:c.l,g:c.g,e:c.e};ch=1}}}
+ const out=R.map((r,i)=>{if(r.nl!==lines[i].l){n++;src=best.t}return r.nl});
  return {text:out.join("\n"),n,src,title:best.t}}
 function stNote(ta,ti){const box=el("div",{class:"stfx",hidden:""});let done=false;
  box.run=async()=>{if(done||!ta.value.trim())return;done=true;try{const orig=ta.value,ot=ti.value,r=await stFix(orig);if(!r.n||ta.value!==orig)return;ta.value=r.text;
-  const nt=r.title.replace(/\s*\(.*?\)|\s*[१-९]$/g,"").trim(),tk=stLoose(nt),tol=Math.ceil(tk.length*0.4);if(ot.trim()!==nt&&stLev(stLoose(ot),tk,tol)<=tol)ti.value=nt;
+  const nt=r.title.replace(/\s*\(.*?\)|\s*[१-९]$/g,"").trim(),tk=stLoose(nt),tol=Math.ceil(tk.length*0.4);if(ot.trim()!==nt&&stLev(stLoose(ot),tk,tol)<=tol)ti.value=nt;else if(ot.trim()===cleanTitle("",orig))ti.value=cleanTitle("",r.text);
   box.replaceChildren(el("b",null,"✓ "+L(r.n+" पंक्तियाँ शुद्ध पाठ से मिलाकर सुधारी गईं",r.n+" lines corrected from the authentic text")),el("small",null,L("मिलान: ","Matched: ")+nt+L(" — एक बार पढ़कर देख लें।"," — please read it once.")),
    el("button",{class:"btn o sm",onclick:()=>{ta.value=orig;ti.value=ot;box.replaceChildren(el("small",null,L("आपका डाला हुआ पाठ ही रखा गया।","Your text is kept as you entered it.")))}},L("जैसा डाला था वैसा रखें","Keep as I entered it")));box.hidden=false}catch(e){done=false}};
  return box}
@@ -444,17 +463,17 @@ function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
  const status=el("div",{role:"status"});const out=el("div");const btns=[];
  const busy=v=>btns.forEach(b=>b.disabled=v);
  async function run(getInput){out.replaceChildren();busy(true);const say=t=>status.replaceChildren(el("p",{class:"note"},t));say("पढ़कर हिंदी (देवनागरी) में लिख रहे हैं…");
-  try{const {text,images,pdf}=await getInput();let raw=text||"";
-   if(pdf){say("PDF पढ़ रहे हैं…");raw=await pdfText(pdf).catch(()=>"");if(raw.replace(/\s/g,"").length<20)raw=await ocr(await pdfImages(pdf),say)}
+  try{const {text,images,pdf}=await getInput();let raw=text||"",shown=images||null;
+   if(pdf){say("PDF पढ़ रहे हैं…");raw=await pdfText(pdf).catch(()=>"");if(raw.replace(/\s/g,"").length<20){shown=await pdfImages(pdf);raw=await ocr(shown,say)}}
    else if(images)raw=await ocr(images,say);
    say("हिंदी में बदल रहे हैं…");
    const list=splitBhajans(await toHindi(raw));if(!list.length)throw{user:"इसमें भजन के बोल नहीं मिले। साफ़ फ़ोटो लें या बोल पेस्ट करें।"};
-   status.replaceChildren();review(list)
+   status.replaceChildren();review(list,shown)
   }catch(e){status.replaceChildren(el("p",{class:"note"},e.user||"नहीं हो पाया। फिर कोशिश करें, या साफ़ फ़ोटो लें।"))}
   busy(false)}
- function review(list){const forms=list.map(x=>{const f={t:el("input",{type:"text",value:String(x.title||"भजन")}),b:el("textarea",{rows:"10"},String(x.text)),k:fixed||isU(ck)?ck:detectCat(x.title,x.text)};f.n=stNote(f.b,f.t);f.p=fixed?"":el("div",{class:"card",style:"padding:10px;margin:8px 0;border:2px solid var(--gold)"},el("b",null,L("यह भजन इस फ़ोल्डर में जाएगा (अपने आप चुना):","This bhajan will go in this folder (chosen automatically):")),el("small",{style:"display:block;color:var(--mut)"},L("गलत हो तो सही फ़ोल्डर पर दबाएँ","If wrong, tap the right folder")),(()=>{const w=catPicker(f.k,v=>f.k=v,member);w.style.flexWrap="wrap";return w})());return f});
+ function review(list,shown){const forms=list.map(x=>{const f={t:el("input",{type:"text",value:String(x.title||"भजन")}),b:el("textarea",{rows:"10"},String(x.text)),k:fixed||isU(ck)?ck:detectCat(x.title,x.text)};f.n=stNote(f.b,f.t);f.p=fixed?"":el("div",{class:"card",style:"padding:10px;margin:8px 0;border:2px solid var(--gold)"},el("b",null,L("यह भजन इस फ़ोल्डर में जाएगा (अपने आप चुना):","This bhajan will go in this folder (chosen automatically):")),el("small",{style:"display:block;color:var(--mut)"},L("गलत हो तो सही फ़ोल्डर पर दबाएँ","If wrong, tap the right folder")),(()=>{const w=catPicker(f.k,v=>f.k=v,member);w.style.flexWrap="wrap";return w})());return f});
   const s=el("button",{class:"btn",onclick:async()=>{s.disabled=true;try{let last=null;while(forms.length){const f=forms[0];if(f.b.value.trim()){last=uidNew();const used=(review.used=review.used||{});const no=Math.max(nextNo(f.k),(used[f.k]||0)+1);used[f.k]=no;await save("bhajans",last,{memberId:member.id,cat:f.k,no,title:f.t.value.trim()||"भजन",text:f.b.value.trim(),at:Date.now()})}forms.shift()}fixed?(ck==="guest"?go("guest"):go("fest",{cat:ck})):go("folder",{id:member.id})}catch(e){s.disabled=false;alertBox("सेव नहीं हुआ। फिर दबाएँ।")}}},"फ़ोल्डर में सेव करें");
-  out.replaceChildren(el("p",{class:"note"},"एक बार जाँच लें, गलती हो तो यहीं सुधारें। सेव होते ही भजन को अपने आप नंबर मिल जाएगा।"),...forms.flatMap(f=>[f.p,f.t,f.b,f.n]),s,el("button",{class:"btn o rst",onclick:()=>box.querySelector(".btn.rst").click()},L("↺ रीसेट — यह भजन हटाकर फिर से शुरू करें","↺ Reset — discard and start again")));forms.forEach(f=>f.n.run())}
+  out.replaceChildren(el("p",{class:"note"},"एक बार जाँच लें, गलती हो तो यहीं सुधारें। सेव होते ही भजन को अपने आप नंबर मिल जाएगा।"),shown&&shown.length?el("details",{class:"card ocrimg"},el("summary",null,L("📷 फ़ोटो देखकर मिलाएँ (यहाँ दबाएँ)","📷 Compare with the photo (tap here)")),...shown.map(x=>el("img",{src:URL.createObjectURL(x),alt:""}))):null,...forms.flatMap(f=>[f.p,f.t,f.b,f.n]),s,el("button",{class:"btn o rst",onclick:()=>box.querySelector(".btn.rst").click()},L("↺ रीसेट — यह भजन हटाकर फिर से शुरू करें","↺ Reset — discard and start again")));forms.forEach(f=>f.n.run())}
  const cropB=async f=>{const c=await cropper(f,{max:2200,title:L("सिर्फ़ भजन वाला हिस्सा चुनें","Keep only the bhajan part")});if(c)run(async()=>({images:[await toBlob(c)]}))};
  cam.onchange=()=>{const f=cam.files[0];cam.value="";if(f)cropB(f)};
  pick.onchange=()=>{const f=pick.files[0];pick.value="";if(!f)return;if(f.type==="application/pdf")run(async()=>({pdf:f}));else cropB(f)};
