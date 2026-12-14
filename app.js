@@ -37,6 +37,7 @@ const IC={
  pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
  share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/>',
  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
+ tool:'<path d="M14.5 6.5a4 4 0 00-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 005.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>',
  bellx:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4M3 3l18 18"/>',
  wand:'<path d="M4 20L16 8M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 11l.7 1.3L21 13l-1.3.7L19 15l-.7-1.3L17 13l1.3-.7z"/>'
 };
@@ -54,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="49";
+const APPV="50";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -495,7 +496,26 @@ function pcard(m){const l=bhajans.filter(b=>b.memberId===m.id).sort((a,b)=>(b.at
   l.slice(0,3).map(b=>el("button",{class:"tline",onclick:()=>sing(b.id)},el("span",{class:"n",style:"color:"+cat(b.cat).c},"♪"),el("b",{class:"uc"},b.title),el("small",{style:"color:var(--mut)"},"#"+(b.no||"")))),
   l.length>3?el("button",{class:"more",onclick:()=>go("folder",{id:m.id})},L("सभी "+l.length+" भजन देखें →","See all "+l.length+" bhajans →")):null,
   !l.length?el("p",{style:"margin:8px 0 0;color:var(--mut)"},L("अभी कोई भजन नहीं जोड़ा।","No bhajans added yet.")):null)}
+// organiser-only: ask Claude for app changes (saved in config/devreq; Claude answers in devlog.json)
+let devReq=[],devLog={},devSub=null;
+function devWatch(){if(!db||devSub)return;devSub=db.doc("config/devreq").onSnapshot(x=>{devReq=(x.exists&&Array.isArray(x.data().items))?x.data().items:[];if(view.p==="dev")render(true)},()=>{});
+ fetch("devlog.json?x="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(j=>{devLog=j||{};if(view.p==="dev")render(true)}).catch(()=>{})}
+async function devSend(t,img){const d=await db.doc("config/devreq").get();let items=(d.exists&&Array.isArray(d.data().items))?d.data().items:[];
+ items=[...items,{id:"r"+Date.now(),t:t.slice(0,2000),at:Date.now(),...(img?{img}:{})}].slice(-15).map((x,i,a)=>i<a.length-4?(({img,...r})=>r)(x):x);await db.doc("config/devreq").set({items})}
+function devCard(){return pill("devc",svgI(IC.tool),L("बदलाव बताएँ (सिर्फ़ आयोजक)","Ask for a change (organiser only)"),L("बोलकर बताइए — Claude ऐप में बदलाव कर देगा","Speak — Claude will change the app"),()=>go("dev"))}
 const pages={
+ dev(){if(!admin)return [el("p",{class:"note"},L("यह हिस्सा सिर्फ़ आयोजक के लिए है।","Organiser only."))];devWatch();
+  const ta=el("textarea",{rows:"5",placeholder:L("यहाँ बोलकर लिखें — कीबोर्ड का 🎤 माइक दबाएँ। जैसे: होम पेज पर बैनर थोड़ा छोटा करो","Speak or type the change you want")});let img="";
+  const fi=el("input",{type:"file",accept:"image/*",hidden:""}),prev=el("div");fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(!f)return;try{const c=await shrink(f,900);img=c.toDataURL("image/jpeg",.6);prev.replaceChildren(el("img",{src:img,style:"max-width:120px;border-radius:10px;border:1px solid var(--line);margin:6px 0"}),el("button",{class:"btn o sm",onclick:()=>{img="";prev.replaceChildren()}},L("फ़ोटो हटाएँ","Remove photo")))}catch(e){alertBox("फ़ोटो नहीं लग पाई।")}};
+  const send=el("button",{class:"btn",onclick:async()=>{const t=ta.value.trim();if(!t)return alertBox(L("पहले बदलाव लिखें या बोलें।","Write the change first."));send.disabled=true;try{await devSend(t,img);ta.value="";img="";prev.replaceChildren();alertBox(L("भेज दिया ✓ अगली जाँच (लगभग 2 घंटे में) में बदलाव हो जाएगा।","Sent ✓"))}catch(e){alertBox(L("नहीं भेज पाए — आयोजक लॉगिन और इंटरनेट देखें।","Could not send."))}send.disabled=false}},L("भेजें","Send"));
+  const st=x=>{const g=devLog[x.id];return g?(g.s==="done"?["✅ "+L("हो गया","Done"),"ok"]:g.s==="ask"?["❓ "+L("सवाल","Question"),"ask"]:["🔧 "+L("काम चल रहा","In progress"),"wip"]):["⏳ "+L("इंतज़ार में","Waiting"),"wait"]};
+  return [el("div",{class:"sec"},el("h2",null,svgI(IC.tool),L("बदलाव बताएँ","Ask for a change"))),
+   el("p",{class:"sample",style:"margin-top:0"},L("सिर्फ़ आयोजक को दिखता है। सुबह 8 से रात 10 बजे तक हर 2 घंटे में Claude नए संदेश देखकर बदलाव करेगा और यहाँ जवाब लिखेगा। पासवर्ड जैसी गुप्त बात यहाँ न लिखें।","Organiser only. Claude checks every 2 hours (8am–10pm). Never write passwords here.")),
+   el("div",{class:"card"},ta,prev,el("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},send,el("button",{class:"btn o",onclick:()=>fi.click()},...ico("gal","screenshot लगाएँ")),fi)),
+   el("a",{class:"btn o",href:"https://claude.ai/code",target:"_blank",rel:"noopener",style:"display:block;text-align:center;text-decoration:none"},L("जल्दी है? Claude से सीधे बात करें ↗","Urgent? Talk to Claude directly ↗")),
+   el("div",{class:"sec"},el("h2",null,L("मेरे संदेश","My requests")+" ("+devReq.length+")")),
+   devReq.length?[...devReq].reverse().map(x=>{const [lab,c]=st(x),g=devLog[x.id];return el("div",{class:"card dreq"},el("div",{class:"row",style:"justify-content:space-between;gap:8px"},el("span",{class:"dst "+c},lab),el("small",{style:"color:var(--mut)"},new Date(x.at).toLocaleString("hi-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))),el("p",{style:"margin:6px 0;white-space:pre-wrap"},x.t),x.img?el("img",{src:x.img,style:"max-width:100px;border-radius:8px"}):null,g&&g.m?el("p",{class:"dans"},"Claude: "+g.m):null,
+     !g?el("button",{class:"btn o sm",onclick:async()=>{try{const d=await db.doc("config/devreq").get();const it=(d.data().items||[]).filter(y=>y.id!==x.id);await db.doc("config/devreq").set({items:it})}catch(e){alertBox("हटा नहीं पाए।")}}},L("यह संदेश हटाएँ","Delete this request")):null)}):el("p",{class:"note"},L("अभी कोई संदेश नहीं।","No requests yet."))]},
  attend(){const me=myMember(),p=presToday(),here=!!(me&&p.includes(me)),cy=new Date().getFullYear(),yrs=[...new Set([cy,...team().flatMap(m=>(m.days||[]).map(d=>+String(d).slice(0,4)))])].filter(y=>y>=2026&&y<=cy).sort((a,b)=>b-a),yr=String(view.yr||cy),
    tm=team(),sess=new Set(tm.flatMap(m=>(m.days||[]).filter(d=>typeof d==="string"&&d.startsWith(yr)))),N=sess.size;
   const rows=tm.map(m=>({m,c:(m.days||[]).filter(d=>typeof d==="string"&&d.startsWith(yr)).length})).sort((a,b)=>b.c-a.c||a.m.name.localeCompare(b.m.name));
@@ -540,7 +560,7 @@ const pages={
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
    pill("today",svgI(IC.music),L("आज के भजन — ","Today's bhajans — ")+tp.length,tSing.length?tSing.map(m=>m.name).join(", "):L("आज क्या गाएँगे? यहाँ दबाकर चुनें","What will you sing today? Tap to choose"),()=>go("prog"),tSing.length?el("span",{class:"pfaces"},tSing.slice(0,4).map(m=>avatar(m))):undefined),
    (()=>{const dm=delM.filter(x=>owns(x));return dm.length?binBox(dm.map(x=>binRow(x.name,L("आपकी हटाई गई प्रोफ़ाइल · ","Your deleted profile · ")+delB.filter(b=>b.memberId===x.id).length+L(" भजन"," bhajans"),()=>restoreM(x))),L("हटाई गई प्रोफ़ाइल","Deleted profile")):null})(),
-   nityaCard(),isTeam()&&attendCard(),
+   nityaCard(),isTeam()&&attendCard(),admin&&devCard(),
    el("div",{class:"sec"},el("h2",null,svgI(IC.users),L("भजन गाने वाले सदस्य","Bhajan singers"))),
    team().length?el("div",{class:"pgrid"},order(team()).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
    me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
@@ -660,11 +680,11 @@ function setBanner(img){const b=$("#banner");if(img&&/^data:image\/jpeg;base64,/
 let shown="",lastMe="";
 const NAV=()=>[["home","home",L("होम","Home")],["prog","list",L("आज के भजन","Today")],["attend","tick",L("उपस्थिति","Attendance")],["all","book",L("सभी भजन","All bhajans")],["invite","add",L("QR / जोड़ें","QR / Invite")]];
 const GNAV=()=>[["home","home",L("होम","Home")],["prog","list",L("आज के भजन","Today")],["all","book",L("सभी भजन","All bhajans")],["gate","lock",L("टीम में आएँ","Join team")]];
-const TEAMONLY=["invite","attend"];
+const TEAMONLY=["invite","attend","dev"];
 function render(force){paintBell();if(ui==="en")queueMicrotask(()=>trNode(document.body));
  if(!isTeam()){if(role!=="guest"&&view.p!=="gate")view={p:"gate"};else if(role==="guest"&&(TEAMONLY.includes(view.p)||(view.p==="join"&&!(view.edit&&(byId(members,view.edit)||{}).guest))))view={p:"home"}}
  const p=view.p,key=p+(view.id||"")+(view.cat||"")+(view.edit||"");
- const tab={folder:"home",cat:"home",join:"home",fest:"home",guest:"home",bhajan:"all",nitya:"home"}[p]||p;
+ const tab={dev:"home",folder:"home",cat:"home",join:"home",fest:"home",guest:"home",bhajan:"all",nitya:"home"}[p]||p;
  const navs=isTeam()?NAV():role==="guest"?GNAV():[];
  $("#nav").replaceChildren(...navs.map(([k,i,t])=>el("button",{class:tab===k?"sel":"",onclick:()=>go(k)},svgI(IC[i]),t)));
  const meNow=!!myMember()+"|"+!!myMember(true)+"|"+isTeam();if(meNow!==lastMe){lastMe=meNow;force=true}
