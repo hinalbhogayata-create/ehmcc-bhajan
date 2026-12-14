@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="59";
+const APPV="60";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -567,6 +567,48 @@ function liveCard(){return null;const lb=live&&byId(bhajans,live),lm=lb&&byId(me
 const dimg={};
 function dstyle(c){const i=dimg[c.k];return i?"background:linear-gradient(180deg,#0000 35%,"+c.c+"ee 82%),url("+i+") center 18%/cover,"+c.c+";min-height:150px;justify-content:flex-end;text-shadow:0 1px 4px #000a":"background:"+c.c}
 function pill(cls,icon,title,sub,onclick,right){return el(onclick?"button":"div",{class:"pill "+(cls||""),onclick},icon,el("span",{class:"pt"},el("b",null,title),sub?el("small",null,sub):null),right===undefined?el("span",{class:"pr"},"›"):right)}
+// त्योहार के हिसाब से भजन सुझाव — dates from the Hindu calendar (tithi), worked out in advance for 2026–2036
+const FDAT="2026:0114 0123 0215 0302 0320 0326 0402 0729 0904 0914 1011 1020 1108 1220|2027:0114 0211 0306 0321 0407 0415 0420 0718 0824 0904 1001 1009 1029 1209|2028:0115 0201 0223 0310 0327 0403 0409 0706 0813 0823 0919 0927 1017 1127|2029:0114 0119 0211 0228 0414 0423 0428 0725 0831 0911 1008 1016 1105 1216|2030:0114 0207 0302 0319 0403 0412 0418 0715 0820 0901 0928 1006 1026 1205|2031:0114 0127 0220 0308 0324 0401 0407 0704 0809 0920 1017 1025 1114 1224|2032:0115 0215 0310 0326 0411 0418 0425 0722 0827 0908 1005 1014 1102 1213|2033:0114 0204 0227 0315 0331 0407 0414 0712 0817 0828 0924 1003 1022 1202|2034:0114 0125 0217 0304 0321 0328 0403 0731 0905 0916 1013 1022 1110 1222|2035:0114 0213 0308 0323 0409 0416 0422 0720 0826 0905 1002 1011 1030 1211|2036:0115 0202 0225 0311 0328 0405 0410 0708 0814 0825 0921 0929 1019 1129";
+const FKEYS=["makar","vasant","shivratri","holi","chnav","ramnav","hanuman","guru","janm","ganesh","nav","dussehra","diwali","gita"];
+const FINFO={makar:["मकर संक्रांति","Makar Sankranti","☀️",1,[],/सूर्य|संक्रां|सक्रां|उत्तराय|पतंग|surya|sankrant/],
+ vasant:["वसंत पंचमी","Vasant Panchami","🌼",1,["saraswati"],/सरस्वती|शारद|वीणा|वसंत|बसंत|हंसवाहिनी|saraswat|sharad/],
+ shivratri:["महाशिवरात्रि","Maha Shivratri","🔱",1,["shivratri","shiv"],/शिव|शंकर|भोले|भोला|महादेव|लिङ्ग|लिंग|रुद्र|कैलाश|नीलकंठ|डमरू|गंगाधर|shiv|shankar|bhole|mahadev/],
+ holi:["होली","Holi","🎨",1,[],/होली|होरी|फाग|फागुन|रंग|गुलाल|अबीर|पिचकारी|holi|rang/],
+ chnav:["चैत्र नवरात्रि","Chaitra Navratri","🪔",9,["mata"],/माँ|मां|माता|मैया|मइया|दुर्गा|अम्बे|अंबे|अम्बा|अंबा|जगदम्ब|जगदंब|भवानी|काली|शेरावाली|ज्योतावाली|नवरात|गरबा|durga|ambe|mata|maiya|garba/],
+ ramnav:["राम नवमी","Ram Navami","🏹",1,["ram"],/राम|रघु|सीता|अवध|कौशल्या|दशरथ|ram|raghu|sita/],
+ hanuman:["हनुमान जयंती","Hanuman Jayanti","🚩",1,["hanuman"],/हनुमा|बजरंग|पवन|अंजनी|महावीर|मारुति|केसरी|hanuman|bajrang/],
+ guru:["गुरु पूर्णिमा","Guru Purnima","🙏",1,[],/गुरु|गुरू|सद्गुरु|सतगुरु|व्यास|guru/],
+ janm:["जन्माष्टमी","Janmashtami","🦚",1,["janmashtami","krishna"],/कृष्ण|श्याम|कान्हा|कान्ह|कन्हैया|गोविन्द|गोविंद|गोपाल|मोहन|नंद|नन्द|मुरली|राधे|राधा|यशोदा|बांके|बाँके|माखन|ब्रज|वृंदावन|श्रीनाथ|ठाकोर|krishna|shyam|kanha|govind|gopal|radhe/],
+ ganesh:["गणेश चतुर्थी","Ganesh Chaturthi","🐘",1,["ganesh"],/गणेश|गणपति|गणराज|गजानन|विनायक|लम्बोदर|लंबोदर|एकदंत|सिद्धिविनायक|मोरया|ganesh|ganpati|gajanan|vinayak/],
+ nav:["शारदीय नवरात्रि","Sharad Navratri","🪔",9,["mata"],/माँ|मां|माता|मैया|मइया|दुर्गा|अम्बे|अंबे|अम्बा|अंबा|जगदम्ब|जगदंब|भवानी|काली|शेरावाली|ज्योतावाली|नवरात|गरबा|durga|ambe|mata|maiya|garba/],
+ dussehra:["दशहरा (विजयादशमी)","Dussehra","🏹",1,["ram"],/राम|रघु|सीता|विजय|अवध|ram|raghu/],
+ diwali:["दीपावली","Diwali","🪔",1,["ganesh","ram"],/दीप|दिवाली|दीवाली|लक्ष्मी|लछमी|महालक्ष्मी|अवध|आरती|diwali|deep|laxmi|lakshmi|aarti/],
+ gita:["गीता जयंती","Gita Jayanti","📖",1,["krishna"],/गीता|केशव|माधव|कृष्ण|gita|krishna/]};
+const FNIT={ramnav:["n_ramstuti"],hanuman:["n_chalisa","n_ashtak","n_sundarkand"],dussehra:["n_ramstuti"],diwali:["n_ramstuti"]};
+const FDEST={janm:"janmashtami",shivratri:"shivratri"};
+const dOnly=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+function festList(){const out=[];FDAT.split("|").forEach(r=>{const [y,s]=r.split(":");s.split(" ").forEach((md,i)=>{let d=new Date(+y,+md.slice(0,2)-1,+md.slice(2));if(FKEYS[i]==="holi")d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);out.push({k:FKEYS[i],d})})});return out}
+let FL=null;
+// festivals that are in the next 3 weeks, or going on today (Navratri runs 9 days)
+function festNow(now=new Date()){FL=FL||festList();const t=dOnly(now),day=86400000;
+ return FL.map(f=>({...f,left:Math.round((f.d-t)/day),len:FINFO[f.k][3]})).filter(f=>f.left<=21&&f.left>-f.len).sort((a,b)=>a.left-b.left).slice(0,2)}
+const gu2de=s=>(s||"").replace(/[઀-૿]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x180)).toLowerCase();
+function festPicks(f,m){const [,,,,cs,re]=FINFO[f.k],mine=bhajans.filter(b=>b.memberId===m.id);
+ const sc=b=>{const t=gu2de(b.title),x=gu2de((b.text||"").slice(0,120));let s=0;if(re.test(t))s=3;else if(re.test(x))s=2;const ci=cs.indexOf(cat(b.cat).k);if(ci>=0)s+=ci===0?2:1.5;return s};
+ return mine.map(b=>[b,sc(b)]).filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]||(a[0].no||0)-(b[0].no||0)).map(x=>x[0])}
+function festWhen(f){const fmt=d=>d.toLocaleDateString(ui==="en"?"en-GB":"hi-IN",{day:"numeric",month:"long"});
+ if(f.left<0||(f.left===0&&f.len>1))return L("चल रहा है · दिन ","On now · day ")+(1-f.left)+"/"+f.len;
+ if(f.left===0)return L("आज है 🎉","Today 🎉");if(f.left===1)return L("कल है · ","Tomorrow · ")+fmt(f.d);
+ return fmt(f.d)+" · "+f.left+L(" दिन बाद"," days to go")}
+function festCard(m){if(!m)return null;const fs=festNow();if(!fs.length)return null;
+ return fs.map(f=>{const [n,e,em]=FINFO[f.k],l=festPicks(f,m),nit=(FNIT[f.k]||[]).filter(id=>NIT.some(x=>x.id===id)),ids=[...l.map(b=>b.id),...nit];
+  const row=(id,i)=>{const b=findB(id);return el("button",{class:"fsug",onclick:()=>sing(id,ids)},el("span",{class:"fno"},b.nitya?"ॐ":String(i+1)),el("span",{class:"fti"},b.title),el("span",{class:"pr"},"›"))};
+  const more=l.length>5;const box=el("div",{class:"flist"},ids.slice(0,more?5:ids.length).map(row));
+  return el("div",{class:"card fest"},el("div",{class:"fhd"},el("span",{class:"fem","aria-hidden":"true"},em),el("div",{style:"flex:1"},el("b",null,L(n,e)),el("small",null,festWhen(f)))),
+   el("p",{class:"fsub"},l.length?L("आपके भजनों में से इस त्योहार के लिए ","From your bhajans, for this festival: ")+l.length:L("आपके फ़ोल्डर में इस त्योहार का भजन अभी नहीं है।","You have no bhajan for this festival yet.")),
+   box,more&&el("button",{class:"btn o sm",onclick:e=>{box.replaceChildren(...ids.map(row));e.target.remove()}},L("सभी "+ids.length+" देखें","See all "+ids.length)),
+   el("div",{class:"row",style:"gap:8px;flex-wrap:wrap;margin-top:6px"},isTeam()&&el("button",{class:"btn o sm",onclick:()=>go("folder",{id:m.id,add:1})},L("+ भजन जोड़ें","+ Add a bhajan")),
+    isTeam()&&FDEST[f.k]&&el("button",{class:"btn o sm",onclick:()=>go("fest",{cat:FDEST[f.k]})},L("उत्सव फ़ोल्डर खोलें","Open festival folder"))))})}
 function nityaCard(){return pill("nit",el("img",{class:"pimg",src:"img/logo-256.jpg",alt:""}),L("मंदिर की नित्य स्तुति","Temple Nitya Stuti"),L("राम स्तुति · चालीसा · अष्टक · सुंदर कांड","Ram Stuti · Chalisa · Ashtak · Sundar Kand"),()=>go("nitya"))}
 function nityaCardOld(){return true?el("button",{class:"card row item nit",style:"padding:8px 12px;gap:10px",onclick:()=>go("nitya")},el("img",{class:"nlogo",style:"width:40px;height:40px;margin:0",src:"img/logo-256.jpg",alt:"EHMCC"}),el("div",{style:"flex:1;text-align:start"},el("b",{style:"display:block;font-size:17px"},L("मंदिर की नित्य स्तुति","Temple Nitya Stuti")),
  el("small",{style:"font-size:13px"},L("राम स्तुति · चालीसा · अष्टक · सुंदर कांड","Ram Stuti · Chalisa · Ashtak · Sundar Kand"))),el("span",{style:"font-size:22px"},"›")):null}
@@ -667,6 +709,7 @@ const pages={
    me&&isTeam()&&pill("mine",(()=>{const a=avatar(me);a.classList.add("pimg");return a})(),L("मेरे भजन","My bhajans"),bhajans.filter(b=>b.memberId===me.id).length+L(" भजन · देवता के हिसाब से फ़ोल्डर"," bhajans · folders by deity"),()=>go("folder",{id:me.id})),
    isTeam()?(me?el("button",{class:"btn big1",onclick:()=>go("folder",{id:me.id,add:1})},L("+ मेरा नया भजन जोड़ें","+ Add my new bhajan")):el("button",{class:"btn big1",onclick:()=>go("join")},L("+ अपनी प्रोफ़ाइल बनाएँ","+ Create your profile")))
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
+   festCard(isTeam()?me:gm),
    pill("today",svgI(IC.music),L("आज के भजन — ","Today's bhajans — ")+tp.length,tSing.length?tSing.map(m=>m.name).join(", "):L("आज क्या गाएँगे? यहाँ दबाकर चुनें","What will you sing today? Tap to choose"),()=>go("prog"),tSing.length?el("span",{class:"pfaces"},tSing.slice(0,4).map(m=>avatar(m))):undefined),
    (()=>{const dm=delM.filter(x=>owns(x));return dm.length?binBox(dm.map(x=>binRow(x.name,L("आपकी हटाई गई प्रोफ़ाइल · ","Your deleted profile · ")+delB.filter(b=>b.memberId===x.id).length+L(" भजन"," bhajans"),()=>restoreM(x))),L("हटाई गई प्रोफ़ाइल","Deleted profile")):null})(),
    nityaCard(),isTeam()&&attendCard(),admin&&devCard(),
