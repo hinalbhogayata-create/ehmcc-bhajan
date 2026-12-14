@@ -36,6 +36,7 @@ const IC={
  srch:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
  pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
  share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
  bellx:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4M3 3l18 18"/>',
  wand:'<path d="M4 20L16 8M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 11l.7 1.3L21 13l-1.3.7L19 15l-.7-1.3L17 13l1.3-.7z"/>'
 };
@@ -53,7 +54,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="48";
+const APPV="49";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -62,7 +63,7 @@ const findB=id=>byId(bhajans,id)||NIT.find(x=>x.id===id);
 const tag=b=>cat(b.cat).s+" #"+(b.no||"?");
 
 let uid="",admin=false;
-let db=null,members=[],bhajans=[],live=null,liveRaw=null,liveAt=0,prog=[],view={p:"home"},fs=22,loaded=0,lang="hi";try{lang=localStorage.getItem("ehmccLang")||"hi";if(!["hi","ro","en"].includes(lang))lang="hi"}catch(e){}
+let db=null,members=[],bhajans=[],delM=[],delB=[],live=null,liveRaw=null,liveAt=0,prog=[],view={p:"home"},fs=22,loaded=0,lang="hi";try{lang=localStorage.getItem("ehmccLang")||"hi";if(!["hi","ro","en"].includes(lang))lang="hi"}catch(e){}
 const trMem={};
 // clean stray symbols from copied / photographed text: dotted circles, boxes, bullets, invisible marks, broken (split) letters
 const MARK="\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0951-\u0957\u0962\u0963\u0A81-\u0A83\u0ABC\u0ABE-\u0ACD\u0AE2\u0AE3";
@@ -147,7 +148,8 @@ const byId=(a,id)=>a.find(x=>x.id===id);
 const nextNo=k=>bhajans.filter(b=>b.cat===k).reduce((a,b)=>Math.max(a,b.no||0),0)+1;
 
 async function save(col,id,data){if(col==="bhajans"&&data.text!=null)data={...data,title:cleanTitle(data.title,data.text),text:normT(data.text)};if(db){await db.doc(col+"/"+id).set(data)}else{const a=col==="members"?members:bhajans;const i=a.findIndex(x=>x.id===id);const v=col==="bhajans"?normB({id,...data}):{id,...data};i<0?a.push(v):a[i]=v;render(true)}}
-async function remove(col,id){if(db)await db.doc(col+"/"+id).delete();else{if(col==="members")members=members.filter(x=>x.id!==id);else bhajans=bhajans.filter(x=>x.id!==id);render(true)}}
+const BINKEEP=30*864e5;
+async function remove(col,id,hard){if(db){if(hard)await db.doc(col+"/"+id).delete();else await db.doc(col+"/"+id).update({del:Date.now()})}else{if(col==="members")members=members.filter(x=>x.id!==id);else bhajans=bhajans.filter(x=>x.id!==id);render(true)}}
 const LIVE_MS=15*60e3;let mySet=null,liveSeen=false;
 function liveTick(f){const n=liveRaw&&liveAt&&Date.now()-liveAt<LIVE_MS?liveRaw:null;const was=live;if(n!==live||f){live=n;render();const r=document.querySelector(".reader");r&&r._lv&&r._lv();
   if(n&&n!==was&&liveSeen&&n!==mySet)liveToast(n);liveSeen=true}}
@@ -437,9 +439,17 @@ function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
  return box}
 
 async function delProfile(m){const bl=bhajans.filter(x=>x.memberId===m.id);go(m.guest||!isTeam()?"guest":"home");await Promise.all(bl.map(b=>remove("bhajans",b.id)));
- try{await db.doc("members/"+m.id+"/private/pin").delete()}catch(e){}
  if(live&&(byId(bhajans,live)||{}).memberId===m.id)try{await setLive("")}catch(e){}
- await remove("members",m.id);alertBox(m.name+L(" की प्रोफ़ाइल हटा दी गई।","'s profile was deleted."))}
+ await remove("members",m.id);alertBox(m.name+L(" की प्रोफ़ाइल हटा दी गई। 30 दिन तक 'वापस लाएँ' से लौटाई जा सकती है।","'s profile was deleted. It can be restored for 30 days."))}
+// recycle bin: deleted bhajans / profiles stay 30 days and can be restored
+async function restoreB(b){try{await db.doc("bhajans/"+b.id).update({del:0});alertBox(L("भजन वापस आ गया ✓","Bhajan restored ✓"))}catch(e){alertBox(L("वापस नहीं ला सके।","Could not restore."))}}
+async function restoreM(m){try{await db.doc("members/"+m.id).update({del:0});await Promise.all(delB.filter(b=>b.memberId===m.id&&Math.abs((b.del||0)-(m.del||0))<6e5).map(b=>db.doc("bhajans/"+b.id).update({del:0})));alertBox(L("प्रोफ़ाइल और उसके भजन वापस आ गए ✓","Profile and its bhajans restored ✓"))}catch(e){alertBox(L("वापस नहीं ला सके।","Could not restore."))}}
+const canDel=x=>x&&(admin||owns(x));
+function purgeOld(){if(!db)return;const t=Date.now()-BINKEEP;delB.filter(b=>b.del<t&&canDel(byId(members,b.memberId)||delM.find(m=>m.id===b.memberId))).forEach(b=>db.doc("bhajans/"+b.id).delete().catch(()=>{}));
+ delM.filter(m=>m.del<t&&canDel(m)&&!delB.some(b=>b.memberId===m.id)&&!bhajans.some(b=>b.memberId===m.id)).forEach(m=>db.doc("members/"+m.id).delete().catch(()=>{}))}
+const daysLeft=x=>Math.max(1,Math.ceil(((x.del||0)+BINKEEP-Date.now())/864e5));
+function binRow(title,sub,onRestore){const b=el("button",{class:"btn sm",style:"margin:0;background:var(--grn);border-color:var(--grn);color:#fff",onclick:async()=>{b.disabled=true;await onRestore()}},L("↺ वापस लाएँ","↺ Restore"));return el("div",{class:"binr"},el("div",{style:"flex:1;min-width:0"},el("b",null,title),el("small",null,sub)),b)}
+function binBox(list,titleTxt){if(!list.length)return null;return el("details",{class:"card bin"},el("summary",null,svgI(IC.trash),el("span",null,el("b",null,titleTxt+" ("+list.length+")"),el("small",null,L("भूल से हटा दिया? 30 दिन तक यहाँ से वापस ला सकते हैं","Deleted by mistake? Restore within 30 days")))),...list)}
 function delCard(m){if(!m||!canManage(m))return null;const n=bhajans.filter(b=>b.memberId===m.id).length;
  return el("details",{class:"card",style:"margin-top:18px"},el("summary",{style:"cursor:pointer;color:#b42318;font-weight:700"},owns(m)?"मेरी प्रोफ़ाइल हटाएँ":"यह प्रोफ़ाइल हटाएँ (आयोजक)"),
   el("p",{style:"margin:6px 0"},m.name+L(" की प्रोफ़ाइल, फ़ोटो","'s profile, photo")+(n?L(" और उनके सभी "," and all ")+n+L(" भजन"," bhajans"):"")+L(" हमेशा के लिए हट जाएँगे। यह वापस नहीं आएगा।"," will be removed forever. This cannot be undone.")),
@@ -529,6 +539,7 @@ const pages={
    isTeam()?(me?el("button",{class:"btn big1",onclick:()=>go("folder",{id:me.id,add:1})},L("+ मेरा नया भजन जोड़ें","+ Add my new bhajan")):el("button",{class:"btn big1",onclick:()=>go("join")},L("+ अपनी प्रोफ़ाइल बनाएँ","+ Create your profile")))
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
    pill("today",svgI(IC.music),L("आज के भजन — ","Today's bhajans — ")+tp.length,tSing.length?tSing.map(m=>m.name).join(", "):L("आज क्या गाएँगे? यहाँ दबाकर चुनें","What will you sing today? Tap to choose"),()=>go("prog"),tSing.length?el("span",{class:"pfaces"},tSing.slice(0,4).map(m=>avatar(m))):undefined),
+   (()=>{const dm=delM.filter(x=>owns(x));return dm.length?binBox(dm.map(x=>binRow(x.name,L("आपकी हटाई गई प्रोफ़ाइल · ","Your deleted profile · ")+delB.filter(b=>b.memberId===x.id).length+L(" भजन"," bhajans"),()=>restoreM(x))),L("हटाई गई प्रोफ़ाइल","Deleted profile")):null})(),
    nityaCard(),isTeam()&&attendCard(),
    el("div",{class:"sec"},el("h2",null,svgI(IC.users),L("भजन गाने वाले सदस्य","Bhajan singers"))),
    team().length?el("div",{class:"pgrid"},order(team()).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
@@ -544,6 +555,7 @@ const pages={
     canManage(m)?el("button",{class:"btn o sm",onclick:()=>go("join",{edit:m.id})},"नाम / फ़ोटो बदलें"):el("p",{class:"sample"},L("आप पढ़ और शेयर कर सकते हैं, बदल नहीं सकते","You can read and share, but not change"))),
    groups.length?[el("h3",{style:"margin:16px 0 8px"},L("देवता के हिसाब से फ़ोल्डर","Folders by deity")),
     el("div",{class:"cgrid"},groups.map(([c,l])=>el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c),onclick:()=>go("cat",{id:m.id,cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",{style:"font-size:13px;font-weight:700"},l.length+L(" भजन"," bhajans")))))]:el("p",{class:"note"},"इस फ़ोल्डर में अभी कोई भजन नहीं है।"),
+   own&&binBox(delB.filter(b=>b.memberId===m.id).sort((a,b)=>b.del-a.del).map(b=>binRow(b.title,cat(b.cat).n+" · "+L(daysLeft(b)+" दिन में हमेशा के लिए हटेगा","gone in "+daysLeft(b)+" days"),()=>restoreB(b))),L("हटाए गए भजन","Deleted bhajans")),
    own&&el("button",{class:"btn o sm newf",onclick:async()=>{const k=await newFolder(m);if(k)alertBox(L("नया फ़ोल्डर बन गया ✓ अब भजन जोड़ते समय इसे चुन सकते हैं।","New folder created ✓"))}},L("+ अपना नया फ़ोल्डर बनाएँ","+ Create your own folder")),
    owns(m)&&isTeam()&&!m.guest&&(view.pick?tickList(m,()=>go("prog")):el("button",{class:"btn",style:"width:100%;background:#2e7d32;border-color:#2e7d32;color:#fff",onclick:()=>{view={...view,pick:1};render(true)}},L("आज के भजन चुनें","Choose today's bhajans"))),
    canManage(m)&&el("details",{class:"card",style:"border:2px solid var(--acc)",...(view.add||!list.length?{open:""}:{})},el("summary",{style:"cursor:pointer;font:700 19px Hind,sans-serif;color:var(--acc)"},L("+ नया भजन जोड़ें","+ Add a new bhajan")),addPanel(m)),
@@ -612,6 +624,7 @@ const pages={
    el("div",{class:"grid",style:"grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))"},
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:var(--acc)"},"भजन टीम"),el("p",null,"टीम के नए सदस्य स्कैन करें → पासवर्ड डालें → अपनी फ़ोटो और नाम से प्रोफ़ाइल बनाएँ"),qrBox(tl),c1),
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:#4f6b2a"},"अतिथि / Guest"),el("p",null,"अतिथि स्कैन करें → बिना पासवर्ड अतिथि भजन में अपना भजन डालें"),qrBox(gl),c2)),
+   admin&&(binBox([...delM.map(x=>binRow(x.name,L("प्रोफ़ाइल · ","Profile · ")+daysLeft(x)+L(" दिन बाकी"," days left"),()=>restoreM(x))),...delB.filter(b=>!delM.some(x=>x.id===b.memberId)).map(b=>binRow(b.title,((byId(members,b.memberId)||{}).name||"")+" · "+daysLeft(b)+L(" दिन बाकी"," days left"),()=>restoreB(b)))],L("रीसायकल बिन (आयोजक)","Recycle bin (organiser)"))||el("p",{class:"sample"},L("रीसायकल बिन खाली है।","Recycle bin is empty."))),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"टीम पासवर्ड"),el("p",{style:"margin:0"},"टीम पासवर्ड बदलना हो तो नया लिखें (पुराने सदस्य अंदर ही रहेंगे):"),el("label",{for:"np"},"नया पासवर्ड"),np,sp),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"भगवान जी के फ़ोल्डर की तस्वीरें"),el("p",{class:"sample"},"हर फ़ोल्डर पर भगवान जी की तस्वीर लगाएँ। फ़ोन की गैलरी से अच्छी, साफ़ तस्वीर चुनें। सभी सदस्यों को यही दिखेगी।"),
    el("div",{class:"cgrid"},CATS.filter(c=>!c.f).map(c=>{const fi=el("input",{type:"file",accept:"image/*",hidden:""});fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(!f)return;try{const cv=await cropper(f,{aspect:3/4,max:600,title:c.n+L(" — तस्वीर ठीक करें"," — adjust picture")});if(!cv)return;await db.doc("config/deity_"+c.k).set({img:cv.toDataURL("image/jpeg",.8),at:Date.now()});alertBox(c.n+" की तस्वीर लग गई ✓")}catch(e){alertBox("तस्वीर सेव नहीं हुई।")}};
@@ -680,7 +693,8 @@ render(true);
   if(t||a){if(role!=="team")setRole("team")}else if(t===false&&role==="team"){setRole("");view={p:"gate"}}}catch(e){dbErr=e.user||"डेटा नहीं जुड़ पाया।"}
  loaded=1;
  if(db){const sub=(c,f)=>db.collection(c).onSnapshot(q=>{f(q.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.at||0)-(b.at||0)));render()},e=>{dbErr=L("डेटा नहीं खुल पाया (","Could not open data (")+(e&&e.code||"")+L(")। आयोजक से संपर्क करें।","). Please contact the organiser.");alertBox(dbErr)});
-  sub("members",v=>members=v.filter(m=>!m.sample));sub("bhajans",v=>bhajans=v.filter(b=>!b.sample).map(normB));
+  sub("members",v=>{v=v.filter(m=>!m.sample);members=v.filter(m=>!m.del);delM=v.filter(m=>m.del)});sub("bhajans",v=>{v=v.filter(b=>!b.sample).map(normB);bhajans=v.filter(b=>!b.del);delB=v.filter(b=>b.del)});
+  setTimeout(purgeOld,20000);
   db.doc("live/now").onSnapshot(x=>{const d=x.exists?x.data():{};liveRaw=d.bhajanId||null;liveAt=d.at||0;liveTick(true)},()=>{});
   db.doc("program/today").onSnapshot(x=>{const d=x.exists?x.data():{};prog=[...(d.ids||[])];progDay=d.day||"";progStart=d.start||0;render()},()=>{});
   db.doc("config/banner").onSnapshot(x=>{if(x.exists)setBanner(x.data().img)},()=>{});
