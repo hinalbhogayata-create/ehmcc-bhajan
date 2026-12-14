@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="52";
+const APPV="53";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -66,11 +66,8 @@ const tag=b=>cat(b.cat).s+" #"+(b.no||"?");
 let uid="",admin=false;
 let db=null,members=[],bhajans=[],delM=[],delB=[],live=null,liveRaw=null,liveAt=0,prog=[],view={p:"home"},fs=22,loaded=0,lang="hi";try{lang=localStorage.getItem("ehmccLang")||"hi";if(!["hi","ro","en"].includes(lang))lang="hi"}catch(e){}
 const trMem={};
-// clean stray symbols from copied / photographed text: dotted circles, boxes, bullets, invisible marks, broken (split) letters
-const MARK="\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0951-\u0957\u0962\u0963\u0A81-\u0A83\u0ABC\u0ABE-\u0ACD\u0AE2\u0AE3";
-const RE_JOIN=new RegExp("([\u0900-\u0963\u0966-\u097F\u0A80-\u0AFF])[ \\t\\u00a0\\u200b]+(["+MARK+"])","g"),RE_ORPH=new RegExp("(^|[^\u0900-\u097F\u0A80-\u0AFF])["+MARK+"]+","gm");
-const cleanT=t=>String(t||"").normalize("NFC").replace(/[\u200b-\u200d\u2060\ufeff\ufe00-\ufe0e\ufffd\ufffc\u25cc\u25a0-\u25cb\u25cd-\u25ff\u2022\u2023\u2043\u2219\u00b7\ue000-\uf8ff\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/g,"").replace(/\u201a/g,",")
- .replace(RE_JOIN,"$1$2").replace(RE_ORPH,"$1").replace(/([ा-ौ\u0ABE-\u0ACC])\1+/g,"$1").replace(/([ंँ्ं્])\1+/g,"$1");
+// keep the words exactly as the person pasted them: only drop characters that can never be real text (invisible marks, replacement / dotted-circle signs)
+const cleanT=t=>String(t||"").normalize("NFC").replace(/[\u200b\u2060\ufeff\ufffd\ufffc\u25cc\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/g,"");
 const normT=t=>cleanT(t).replace(/\r\n?|[\u2028\u2029\u0085\v\f]/g,"\n").replace(/[\u00a0\t]/g," ").split("\n").map(l=>l.replace(/ {2,}/g," ").trim()).join("\n").replace(/\n{3,}/g,"\n\n").trim();
 const cleanTitle=(t,x)=>{let s=normT(t).split("\n")[0]||normT(x).split("\n")[0]||"भजन";s=s.replace(/[।॥|,.\s]+$/,"");return s.length>60?s.slice(0,58)+"…":s};
 const normB=b=>({...b,title:cleanTitle(b.title,b.text),text:normT(b.text)});
