@@ -43,7 +43,7 @@ const CATS=[["ganesh","श्री गणेश जी","गणेश जी","
  return {k,c,g,f:f||0,em:{ganesh:"🐘",krishna:"🦚",ram:"🏹",hanuman:"🚩",shiv:"🔱",mata:"🦁",saraswati:"🦢",general:"🙏",janmashtami:"🦚",shivratri:"🔱",guest:"🌿"}[k]||"🙏",get n(){return ui==="en"?e[0]:n},get s(){return ui==="en"?e[1]:s}}});
 const FESTS=CATS.filter(c=>c.f===1),TCATS=CATS.filter(c=>c.f!==2);
 const cat=k=>k==="nitya"?NCAT:CATS.find(c=>c.k===k)||CATS[7];
-const APPV="43";
+const APPV="44";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -58,7 +58,8 @@ const normT=t=>String(t||"").replace(/\r\n?|[\u2028\u2029\u0085\v\f]/g,"\n").rep
 const cleanTitle=(t,x)=>{let s=normT(t).split("\n")[0]||normT(x).split("\n")[0]||"भजन";s=s.replace(/[।॥|,.\s]+$/,"");return s.length>60?s.slice(0,58)+"…":s};
 const normB=b=>({...b,title:cleanTitle(b.title,b.text),text:normT(b.text)});
 const SLBL=/^(दोहा|चौपाई|छंद|श्लोक|सोरठा)$/;
-function paintLyr(node,text,k,plain){if(plain)return paintStuti(node,text,k);const vs=normT(text).split(/\n\n+/).filter(Boolean),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
+const LBLINE=/^\s*[\(\[]?\s*(मुखड़ा|मुखडा|मुखडुं|मुखड़ुं|મુખડું|મુખડા|टेक|ध्रुव|अंतरा|अन्तरा|અંતરા|chorus|antara|stanza|verse|refrain)[^\n]{0,18}[:：]\s*$/i;
+function paintLyr(node,text,k,plain){if(plain)return paintStuti(node,text,k);const vs=normT(text).split(/\n\n+/).map(v=>v.split("\n").filter(l=>!LBLINE.test(toDeva(l))&&!LBLINE.test(l)).join("\n")).filter(Boolean),mk=new Set((vs[0]||"").split("\n").map(x=>x.replace(/[।॥\s]+$/,"")));
  node.style.setProperty("--k",k||"var(--acc)");
  const dh=(vs[0]||"").split("\n")[0].replace(/[।॥|\s\d]+$/,"").trim(),isRep=v=>mk.has(v.split("\n").pop().replace(/[।॥\s]+$/,""));
  node.replaceChildren(...vs.map((v,i)=>el("div",{class:"verse"+(i===0?" tek":"")+" n"+Math.min(v.split("\n").length,5)},vs.length>1?el("span",{class:"vl"},i===0?L("मुखड़ा / ध्रुव पंक्ति","Chorus"):L("अंतरा ","Verse ")+i):null,
