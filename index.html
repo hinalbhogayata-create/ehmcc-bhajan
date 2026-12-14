@@ -184,6 +184,14 @@ header.top #hbell+#uil{margin-inline-start:6px}
 .verse.st.n4 .ln:nth-of-type(1),.verse.st.n4 .ln:nth-of-type(2){color:light-dark(#1d4d33,#9fd8b4)}
 .verse.st.n4 .ln:nth-of-type(3),.verse.st.n4 .ln:nth-of-type(4){color:light-dark(#a3182a,#f19a8f)}
 .verse.st.n2:not(.tek) .ln{color:light-dark(#a3182a,#f19a8f)}
+/* bhajans: each antara in its own colour (green / red alternate, like the Sundar Kand book) so every verse is easy to find */
+.lyr>.verse:not(.st):not(.tek):nth-child(even){--vc:light-dark(#1d4d33,#9fd8b4)}
+.lyr>.verse:not(.st):not(.tek):nth-child(odd){--vc:light-dark(#a3182a,#f19a8f)}
+.lyr>.verse:not(.st):not(.tek) .ln{color:var(--vc)}
+.lyr>.verse:not(.st):not(.tek){border-inline-start-color:color-mix(in srgb,var(--vc) 70%,transparent);background:color-mix(in srgb,var(--vc) 5%,var(--card))}
+.lyr>.verse:not(.st):not(.tek) .vl{background:var(--vc);color:light-dark(#fff,#1a1410)}
+.lyr>.verse:not(.st):not(.tek).n3 .ln:last-of-type{background:color-mix(in srgb,var(--vc) 10%,transparent)}
+.lyr>.verse.tek .ln{color:light-dark(#6e1420,#f3d28f)}
 </style>
 </head>
 <body>
