@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="71";
+const APPV="72";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -202,9 +202,10 @@ const presOn=x=>x?team().filter(m=>Array.isArray(m.days)&&m.days.includes(x)):[]
 const presToday=()=>presOn((nextSess()||{}).s);
 async function saveSch(n){const keep=x=>x>=dayISO(new Date(Date.now()-864e5)),info={};Object.entries(n.info||{}).forEach(([k,v])=>{if(keep(k)&&v&&Object.values(v).some(Boolean))info[k]=v});
  n={days:[...new Set(n.days)].filter(d=>d>=0&&d<7).sort(),off:[...new Set(n.off)].filter(keep).sort(),extra:[...new Set(n.extra)].filter(keep).sort(),info,def:n.def||{}};
- if(!db){SCH=n;render(true);return}try{await db.doc("config/sched").set({...n,at:Date.now()})}catch(e){alertBox(L("भजन के दिन सेव नहीं हो पाए। दोबारा कोशिश करें।","Could not save the bhajan days."))}}
+ if(!db){SCH=n;render(true);return}try{await db.doc("config/sched").set({...n,at:Date.now()});SCH=n;render(true);alertBox(L("✓ सेव हो गया","✓ Saved"))}catch(e){alertBox(L("भजन के दिन सेव नहीं हो पाए। दोबारा कोशिश करें।","Could not save the bhajan days."))}}
 // विवरण: शीर्षक, समय, जगह, नोट (आयोजक लिखते हैं) — हर बार का समय/जगह SCH.def से
-const sInfo=x=>{const i=(SCH.info||{})[x]||{},d=SCH.def||{};return {t:i.t||"",alt:i.alt||"",time:i.time||d.time||"",place:i.place||d.place||"",note:i.note||""}};
+const tOf=v=>v&&v.t1?tRange(v.t1,v.t2):(v&&v.time)||"";
+const sInfo=x=>{const i=(SCH.info||{})[x]||{},d=SCH.def||{};return {t:i.t||"",alt:i.alt||"",time:tOf(i)||tOf(d),place:i.place||d.place||"",note:i.note||""}};
 const sLine=x=>{const i=sInfo(x);return [i.alt?L("🔄 भजन की जगह: ","🔄 Instead of bhajan: ")+i.alt:"",i.t,i.time,i.place].filter(Boolean).join(" · ")};
 async function markDay(m,on,x){x=x||(nextSess()||{}).s||dayISO();let d=(Array.isArray(m.days)?m.days:[]).filter(y=>typeof y==="string"&&/^\d{4}-\d\d-\d\d$/.test(y)&&y!==x);if(on)d.push(x);d.sort();
  if(db){try{await db.doc("members/"+m.id).update({days:d})}catch(e){alertBox(L("उपस्थिति सेव नहीं हो पाई। दोबारा कोशिश करें।","Could not save attendance. Please try again."))}}else{m.days=d;render(true)}}
@@ -278,7 +279,7 @@ function rateCard(me){if(!me)return null;const old=fbOf(me);let sel=old?old.s:0;
  const r=el("textarea",{class:"dinp",rows:"2",maxlength:"300",placeholder:L("छोटा सा रिव्यू — क्या अच्छा लगा?","A short review — what do you like?")},old?old.r||"":"");
  const g=el("textarea",{class:"dinp",rows:"2",maxlength:"300",placeholder:L("सुझाव — क्या और होना चाहिए?","Suggestion — what should be added?")},old?old.g||"":"");
  return el("div",{class:"card rate"},head,el("div",{class:"srow2"},sb),r,g,el("div",{class:"row",style:"gap:8px"},el("button",{class:"btn sm",onclick:async()=>{if(!sel)return alertBox(L("पहले सितारे चुनें (1 से 5)।","Pick the stars first (1–5)."));
-  try{await db.doc("members/"+me.id).update({fb:{s:sel,r:r.value.trim().slice(0,300),g:g.value.trim().slice(0,300),at:Date.now()}});hOpen.rate=false;alertBox(L("🙏 धन्यवाद! आपकी राय सेव हो गई।","🙏 Thank you! Saved."))}catch(e){alertBox(L("राय सेव नहीं हो पाई। दोबारा कोशिश करें।","Could not save. Please try again."))}}},L("भेजें","Send")),
+  try{await db.doc("members/"+me.id).update({fb:{s:sel,r:r.value.trim().slice(0,300),g:g.value.trim().slice(0,300),at:Date.now()}});hOpen.rate=false;render(true);alertBox(L("🙏 धन्यवाद! आपकी राय सेव हो गई।","🙏 Thank you! Saved."))}catch(e){alertBox(L("राय सेव नहीं हो पाई। दोबारा कोशिश करें।","Could not save. Please try again."))}}},L("भेजें","Send")),
   el("button",{class:"btn o sm",onclick:()=>hTog("rate")},L("बंद करें","Close"))),admin&&el("button",{class:"hlink",onclick:()=>go("reviews")},L("सभी रिव्यू और सुझाव देखें ›","See all reviews ›")))}
 function remindText(){const n=nextSess(),o=offSoon(),u=location.origin+location.pathname;
  return "🙏 जय श्री कृष्ण — EHMCC भजन टीम\n\n"+o.map(x=>"🚫 "+fmtS(x.s)+" को भजन नहीं है।\n").join("")+(n?"🪔 "+relS(n.s)+", "+fmtS(n.s)+" को भजन है।\n"+(()=>{const i=sInfo(n.s);return (i.alt?"🔄 इस दिन भजन की जगह: "+i.alt+"\n":"")+(i.t?"✨ "+i.t+"\n":"")+(i.time?"🕖 "+i.time+"\n":"")+(i.place?"📍 "+i.place+"\n":"")+(i.note?"📝 "+i.note+"\n":"")})()+"आ रहे हैं तो ऐप में ✓ \"मैं आऊँगा\" दबाएँ:\n"+u:"")}

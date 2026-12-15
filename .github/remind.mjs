@@ -18,7 +18,10 @@ const sr=await fetch(DB+"config/sched",{headers:H});const S=sr.ok?doc(await sr.j
 const days=Array.isArray(S.days)?S.days:[0,2],off=S.off||[],extra=S.extra||[];
 const isDay=days.includes(wd)||extra.includes(today),cancelled=isDay&&off.includes(today);
 if(!isDay){console.log(today,"is not a bhajan day");process.exit(0)}
-const inf={...(S.def||{}),...Object.fromEntries(Object.entries((S.info||{})[today]||{}).filter(([,v])=>v))};
+const fmtT=t=>{if(!/^\d\d:\d\d$/.test(t||""))return "";const [h,m]=t.split(":").map(Number);return (h<4?"रात ":h<12?"सुबह ":h<16?"दोपहर ":h<20?"शाम ":"रात ")+((h%12)||12)+":"+String(m).padStart(2,"0")};
+const tOf=v=>v&&v.t1?(v.t2?fmtT(v.t1)+" से "+fmtT(v.t2)+" बजे":fmtT(v.t1)+" बजे"):(v&&v.time)||"";
+const di=S.def||{},ti=(S.info||{})[today]||{};
+const inf={t:ti.t||"",alt:ti.alt||"",time:tOf(ti)||tOf(di),place:ti.place||di.place||""};
 const line=[inf.t,inf.time,inf.place].filter(Boolean).join(" · "),title=inf.alt?"🙏 आज भजन की जगह: "+inf.alt:"🙏 आज भजन है";
 let members=[],page="";do{const r=await (await fetch(DB+"members?pageSize=300"+(page?"&pageToken="+page:""),{headers:H})).json();members.push(...(r.documents||[]).map(doc));page=r.nextPageToken||""}while(page);
 webpush.setVapidDetails("https://hinalbhogayata-create.github.io/ehmcc-bhajan/",PUB,priv);
