@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="72";
+const APPV="73";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -194,7 +194,7 @@ const WDH=["रविवार","सोमवार","मंगलवार","�
 const isoD=x=>{const [y,m,d]=x.split("-").map(Number);return new Date(y,m-1,d)};
 const fmtS=x=>{const d=isoD(x);return d.toLocaleDateString(ui==="en"?"en-GB":"hi-IN",{weekday:"long",day:"numeric",month:"long"})};
 const relS=x=>{const t=new Date(),n=Math.round((isoD(x)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);return n===0?L("आज","Today"):n===1?L("कल","Tomorrow"):L(WDH[isoD(x).getDay()],WDE[isoD(x).getDay()])};
-function sessions(n=8){const out=[],t=new Date();for(let i=0;i<400&&out.length<n;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),x=dayISO(d),reg=SCH.days.includes(d.getDay()),ex=SCH.extra.includes(x);if(reg||ex)out.push({s:x,off:SCH.off.includes(x),ex:ex&&!reg})}return out}
+function sessions(n=8){const out=[],t=new Date();for(let i=0;i<460&&out.length<n;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),x=dayISO(d),reg=SCH.days.includes(d.getDay()),ex=SCH.extra.includes(x);if(reg||ex)out.push({s:x,off:SCH.off.includes(x),ex:ex&&!reg})}return out}
 const nextSess=()=>sessions(12).find(x=>!x.off)||null;
 // रद्द भजन की लाल पट्टी: सिर्फ़ 3 दिन पहले से दिखे
 const offSoon=()=>{const t=new Date(),d0=new Date(t.getFullYear(),t.getMonth(),t.getDate());return sessions(6).filter(x=>x.off&&isoD(x.s)-d0<=3*864e5)};
@@ -805,12 +805,17 @@ const pages={
    el("p",{class:"note",style:"margin-top:0"},admin?L("आप आयोजक हैं: जिस दिन भजन नहीं होगा उसके आगे 'रद्द करें' दबाएँ। अगला भजन अपने-आप बदलता रहेगा।","You are the organiser: tap 'Cancel' for a day with no bhajan. The next bhajan updates by itself."):L("शेड्यूल आयोजक तय करते हैं। अगला भजन अपने-आप बदलता रहता है।","The organiser sets the schedule. The next bhajan updates by itself.")),
    admin&&el("button",{class:"btn",style:"width:100%;margin:0 0 8px",onclick:()=>hTog("ev")},hOpen.ev?L("✕ बंद करें","✕ Close"):L("⭐ + विशेष कार्यक्रम जोड़ें (तारीख़ के साथ)","⭐ + Add a special programme (with date)")),
    admin&&hOpen.ev&&infoForm({},v=>{const {date,...i}=v;hOpen.ev=false;saveSch({...SCH,extra:[...SCH.extra,date],off:SCH.off.filter(y=>y!==date),info:{...SCH.info,[date]:{...i,sp:"1"}}})},"event"),
-   (()=>{const end=new Date(new Date().getFullYear(),new Date().getMonth()+2,0),list=sessions(80).filter(x=>isoD(x.s)<=end||x.ex),by={};list.forEach(x=>{const k=x.s.slice(0,7);(by[k]=by[k]||[]).push(x)});
-    return Object.keys(by).map(k=>el("div",{class:"card msch"},el("h3",null,isoD(k+"-01").toLocaleDateString(ui==="en"?"en-GB":"hi-IN",{month:"long",year:"numeric"})),
+   (()=>{const t0=new Date(),end=new Date(t0.getFullYear()+(t0.getMonth()>=9?1:0),11,31),list=sessions(400).filter(x=>isoD(x.s)<=end),by={};list.forEach(x=>{const k=x.s.slice(0,7);(by[k]=by[k]||[]).push(x)});
+    const ks=Object.keys(by),k0=ks[0];
+    return [ks.length>1&&el("p",{class:"note",style:"margin:0 0 6px"},L("📁 हर महीने का फ़ोल्डर — खोलने के लिए दबाएँ। महीना पूरा होते ही उसका फ़ोल्डर अपने-आप हट जाता है।","📁 One folder per month — tap to open. A month's folder disappears by itself when the month is over.")),
+     ks.map(k=>{const on=by[k].filter(x=>!x.off).length,of=by[k].length-on,sp=by[k].filter(x=>!x.off&&(x.ex||sInfo(x.s).t||sInfo(x.s).alt)).length,op=hOpen["m"+k]!=null?hOpen["m"+k]:k===k0;
+     return el("details",{class:"card msch mfold",open:op?"":null,ontoggle:e=>{hOpen["m"+k]=e.target.open}},
+     el("summary",null,el("span",{class:"mfi"},"📁"),el("b",null,isoD(k+"-01").toLocaleDateString(ui==="en"?"en-GB":"hi-IN",{month:"long",year:"numeric"})),
+      el("small",null,on+L(" भजन"," bhajans"),sp?" · ⭐"+sp:"",of?L(" · "+of+" रद्द"," · "+of+" cancelled"):"")),
      by[k].flatMap(x=>[el("div",{class:"srow"+(x.off?" off":"")+(nx&&x.s===nx.s?" nx":"")},el("span",{style:"flex:1"},fmtS(x.s),x.ex?L(" ⭐ विशेष"," ⭐ special"):"",x.off?L(" — भजन नहीं"," — no bhajan"):nx&&x.s===nx.s?L(" — अगला भजन"," — next"):"",!x.off&&sLine(x.s)?el("small",{class:"sl"},sLine(x.s)):null),
       admin&&!x.off&&el("button",{class:"btn o sm",onclick:()=>hTog("e"+x.s)},"✎"),
       admin&&el("button",{class:"btn o sm",onclick:()=>x.ex&&!x.off?saveSch({...SCH,extra:SCH.extra.filter(y=>y!==x.s)}):saveSch({...SCH,off:x.off?SCH.off.filter(y=>y!==x.s):[...SCH.off,x.s]})},x.off?L("फिर से रखें","Restore"):L("रद्द करें","Cancel"))),
-      admin&&hOpen["e"+x.s]&&infoForm((SCH.info||{})[x.s]||{},v=>{hOpen["e"+x.s]=false;saveSch({...SCH,info:{...SCH.info,[x.s]:v}})},"full")])))})(),
+      admin&&hOpen["e"+x.s]&&infoForm((SCH.info||{})[x.s]||{},v=>{hOpen["e"+x.s]=false;saveSch({...SCH,info:{...SCH.info,[x.s]:v}})},"full")]))})]})(),
    admin&&el("details",{class:"card",style:"margin-top:4px;border:2px solid var(--gold)"},el("summary",{style:"cursor:pointer;font-weight:800;color:var(--acc)"},L("⚙ हर हफ़्ते के दिन और समय (सिर्फ़ आयोजक)","⚙ Weekly days and time (organiser)")),
     el("p",{class:"note",style:"margin:8px 0"},L("हर हफ़्ते किन दिनों भजन होता है:","Weekly bhajan days:")),
     el("div",{class:"seg",style:"flex-wrap:wrap;gap:6px"},WDH.map((w,i)=>el("button",{class:"chip"+(SCH.days.includes(i)?" sel":""),onclick:()=>saveSch({...SCH,days:SCH.days.includes(i)?SCH.days.filter(d=>d!==i):[...SCH.days,i]})},L(w,WDE[i])))),
