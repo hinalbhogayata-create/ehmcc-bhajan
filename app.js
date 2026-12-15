@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="70";
+const APPV="71";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -271,14 +271,15 @@ const stars=(n,sz)=>el("span",{class:"stars",style:sz?"font-size:"+sz:""},"★".
 function rateCard(me){if(!me)return null;const old=fbOf(me);let sel=old?old.s:0;
  const all=members.map(fbOf).filter(Boolean),avg=all.length?(all.reduce((a,x)=>a+x.s,0)/all.length):0;
  const head=el("div",{class:"rhd"},el("b",null,"⭐ ",L("यह ऐप कैसा लगा?","How do you like the app?")),all.length?el("small",null,avg.toFixed(1)+" ★ · "+all.length+L(" सदस्यों की राय"," ratings")):null);
- if(old&&!hOpen.rate)return el("div",{class:"card rate"},head,el("div",{class:"row",style:"gap:8px;align-items:center;margin-top:4px"},el("span",{style:"flex:1"},L("आपकी राय: ","Your rating: "),stars(old.s)),el("button",{class:"btn o sm",onclick:()=>hTog("rate")},L("बदलें","Change"))),
+ if(!hOpen.rate)return pill("ratep",el("span",{style:"font-size:22px;margin-inline-start:4px"},"⭐"),L("यह ऐप कैसा लगा?","How do you like the app?"),old?[L("आपकी राय: ","Your rating: "),"★".repeat(old.s)+"☆".repeat(5-old.s)].join(""):(all.length?avg.toFixed(1)+" ★ · "+all.length+L(" सदस्यों की राय · आप भी दें"," ratings · add yours"):L("सितारे, रिव्यू और सुझाव दें","Give stars, a review and a suggestion")),()=>hTog("rate"),hArrow("rate"));
+ if(false)return el("div",{class:"card rate"},head,el("div",{class:"row",style:"gap:8px;align-items:center;margin-top:4px"},el("span",{style:"flex:1"},L("आपकी राय: ","Your rating: "),stars(old.s)),el("button",{class:"btn o sm",onclick:()=>hTog("rate")},L("बदलें","Change"))),
   admin&&el("button",{class:"hlink",onclick:()=>go("reviews")},L("सभी रिव्यू और सुझाव देखें ›","See all reviews ›")));
  const sb=[1,2,3,4,5].map(i=>el("button",{class:"sbtn"+(i<=sel?" on":""),"aria-label":i+" star",onclick:()=>{sel=i;sb.forEach((b,j)=>b.classList.toggle("on",j<i))}},"★"));
  const r=el("textarea",{class:"dinp",rows:"2",maxlength:"300",placeholder:L("छोटा सा रिव्यू — क्या अच्छा लगा?","A short review — what do you like?")},old?old.r||"":"");
  const g=el("textarea",{class:"dinp",rows:"2",maxlength:"300",placeholder:L("सुझाव — क्या और होना चाहिए?","Suggestion — what should be added?")},old?old.g||"":"");
  return el("div",{class:"card rate"},head,el("div",{class:"srow2"},sb),r,g,el("div",{class:"row",style:"gap:8px"},el("button",{class:"btn sm",onclick:async()=>{if(!sel)return alertBox(L("पहले सितारे चुनें (1 से 5)।","Pick the stars first (1–5)."));
   try{await db.doc("members/"+me.id).update({fb:{s:sel,r:r.value.trim().slice(0,300),g:g.value.trim().slice(0,300),at:Date.now()}});hOpen.rate=false;alertBox(L("🙏 धन्यवाद! आपकी राय सेव हो गई।","🙏 Thank you! Saved."))}catch(e){alertBox(L("राय सेव नहीं हो पाई। दोबारा कोशिश करें।","Could not save. Please try again."))}}},L("भेजें","Send")),
-  old&&el("button",{class:"btn o sm",onclick:()=>hTog("rate")},L("रहने दें","Cancel"))),admin&&el("button",{class:"hlink",onclick:()=>go("reviews")},L("सभी रिव्यू और सुझाव देखें ›","See all reviews ›")))}
+  el("button",{class:"btn o sm",onclick:()=>hTog("rate")},L("बंद करें","Close"))),admin&&el("button",{class:"hlink",onclick:()=>go("reviews")},L("सभी रिव्यू और सुझाव देखें ›","See all reviews ›")))}
 function remindText(){const n=nextSess(),o=offSoon(),u=location.origin+location.pathname;
  return "🙏 जय श्री कृष्ण — EHMCC भजन टीम\n\n"+o.map(x=>"🚫 "+fmtS(x.s)+" को भजन नहीं है।\n").join("")+(n?"🪔 "+relS(n.s)+", "+fmtS(n.s)+" को भजन है।\n"+(()=>{const i=sInfo(n.s);return (i.alt?"🔄 इस दिन भजन की जगह: "+i.alt+"\n":"")+(i.t?"✨ "+i.t+"\n":"")+(i.time?"🕖 "+i.time+"\n":"")+(i.place?"📍 "+i.place+"\n":"")+(i.note?"📝 "+i.note+"\n":"")})()+"आ रहे हैं तो ऐप में ✓ \"मैं आऊँगा\" दबाएँ:\n"+u:"")}
 async function sendRemind(){const t=remindText();try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==="AbortError")return}window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}
@@ -291,6 +292,10 @@ function attBox(onPage){const me=myMember(),n=nextSess();if(!n)return el("div",{
   el("div",{class:"abfaces"},p.length?[...p.slice(0,9).map((m,k)=>{const a=avatar(m);a.classList.add("abav");a.style.borderColor=cols[k%cols.length];a.title=m.name;return a}),p.length>9?el("span",{class:"abmore"},"+"+(p.length-9)):null,
     el("span",{class:"abnames"},p.slice(0,3).map(m=>m.name).join(", ")+(p.length>3?L(" और "+(p.length-3)," +"+(p.length-3)):""))]:el("span",{class:"abnames"},L("अभी किसी ने ✓ नहीं किया — आप पहले बनें!","Nobody yet — be the first!"))),
   me&&el("button",{class:"abbtn"+(here?" on":""),onclick:e=>{e.stopPropagation();markDay(me,!here,n.s)}},here?L("✓ मैं आ रहा/रही हूँ","✓ I'm coming"):L("मैं आऊँगा ✓ दबाएँ","Tap — I'll come ✓")))}
+function specialCard(){const n=nextSess(),l=sessions(80).filter(x=>!x.off&&(!n||x.s!==n.s)&&(x.ex||sInfo(x.s).t||sInfo(x.s).alt)&&isoD(x.s)-new Date()<90*864e5).slice(0,3);if(!l.length)return null;
+ return el("div",{class:"card spc",onclick:()=>go("attend")},el("b",{class:"spch"},"⭐ ",L("आने वाले विशेष कार्यक्रम","Upcoming special programmes")),
+  l.map(x=>{const i=sInfo(x.s),d=isoD(x.s);return el("div",{class:"spr"},el("span",{class:"spd"},el("b",null,String(d.getDate())),el("small",null,d.toLocaleDateString(ui==="en"?"en-GB":"hi-IN",{month:"short"}))),
+   el("span",{class:"spt"},el("b",null,i.alt||i.t||L("भजन","Bhajan")),el("small",null,[relS(x.s),i.alt&&i.t?i.t:"",i.time,i.place].filter(Boolean).join(" · "))))}))}
 function attendPill(){const me=myMember(),n=nextSess(),p=presOn(n&&n.s),here=!!(me&&p.includes(me));
  return pill("attend",svgI(IC.tick),n?L("आगामी भजन: ","Next bhajan: ")+relS(n.s)+" — "+p.length+L(" आ रहे हैं"," coming"):L("उपस्थिति","Attendance"),n?(sLine(n.s)||fmtS(n.s))+(p.length?" · "+p.map(m=>m.name).join(", "):L(" · आ रहे हैं? ✓ दबाएँ"," · Coming? Tap ✓")):"",()=>go("attend"),
   me&&n?el("button",{class:"bellt"+(here?" on":""),"aria-pressed":String(here),onclick:e=>{e.stopPropagation();markDay(me,!here,n.s)}},svgI(IC.tick),el("span",null,here?L("आऊँगा ✓","Coming ✓"):L("मैं आऊँगा","I'll come"))):(p.length?el("span",{class:"pfaces"},p.slice(0,4).map(m=>avatar(m))):undefined))}
@@ -852,6 +857,7 @@ const pages={
    todayList(tp),
    isTeam()&&offSoon().map(x=>el("div",{class:"aoff"},"🚫 ",fmtS(x.s),L(" को भजन नहीं है"," — no bhajan"))),
    isTeam()&&attBox(),
+   isTeam()&&specialCard(),
    nityaCard(),
    (()=>{const dm=delM.filter(x=>owns(x));return dm.length?binBox(dm.map(x=>binRow(x.name,L("आपकी हटाई गई प्रोफ़ाइल · ","Your deleted profile · ")+delB.filter(b=>b.memberId===x.id).length+L(" भजन"," bhajans"),()=>restoreM(x))),L("हटाई गई प्रोफ़ाइल","Deleted profile")):null})(),
    el("div",{class:"card mband"},el("div",{class:"hsec"},el("h3",null,L("भजन मंडली के सदस्य","Bhajan team members")+" ("+tm.length+")"),me&&isTeam()?el("button",{class:"hlink",onclick:()=>go("join")},L("+ किसी और का फ़ोल्डर","+ Folder for someone")):null),
