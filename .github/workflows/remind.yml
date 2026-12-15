@@ -1,0 +1,24 @@
+name: भजन की सुबह की याद
+on:
+  schedule:
+    - cron: "0 7 * * *"   # 8 am London in summer (BST)
+    - cron: "0 8 * * *"   # 8 am London in winter (GMT)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "अभी भेजें (समय की जाँच छोड़ें)"
+        default: "0"
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-save web-push@3
+      - run: node .github/remind.mjs
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          FORCE: ${{ github.event.inputs.force }}
