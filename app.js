@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="73";
+const APPV="74";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -172,7 +172,7 @@ const BINKEEP=30*864e5;
 async function remove(col,id,hard){if(db){if(hard)await db.doc(col+"/"+id).delete();else await db.doc(col+"/"+id).update({del:Date.now()})}else{if(col==="members")members=members.filter(x=>x.id!==id);else bhajans=bhajans.filter(x=>x.id!==id);render(true)}}
 const LIVE_MS=15*60e3;let mySet=null,liveSeen=false;
 function liveTick(f){const n=liveRaw&&liveAt&&Date.now()-liveAt<LIVE_MS?liveRaw:null;const was=live;if(n!==live||f){live=n;render();const r=document.querySelector(".reader");r&&r._lv&&r._lv();
-  if(n&&n!==was&&liveSeen&&n!==mySet)liveToast(n);liveSeen=true}}
+  if(n&&n!==was&&liveSeen&&n!==mySet&&view.p!=="watch")liveToast(n);liveSeen=true}}
 // LIVE alert: temple-bell chime (made in the browser, no file) + phone notification when the app is in the background
 let actx=null;const unlockA=()=>{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state!=="running")actx.resume()}catch(e){}};
 addEventListener("pointerdown",unlockA,{passive:true});
@@ -416,11 +416,12 @@ function joinForm(edit,guest){const ro=roNote();if(ro)return ro;
  const pin=el("input",{type:"text",inputmode:"numeric",maxlength:"8",placeholder:"4 अंकों का PIN, जैसे 2580",id:"jpin",autocomplete:"off"});
  const ok=el("button",{class:"btn",onclick:async()=>{if(!name.value.trim())return alertBox("पहले नाम लिखें।");ok.disabled=true;
   try{if(edit){await save("members",edit.id,{...strip(edit),name:name.value.trim(),photo});edit.guest?go("guest"):go("folder",{id:edit.id});return}
-   const p=pin.value.trim();if(!/^\d{4,8}$/.test(p)){ok.disabled=false;return alertBox("4 अंकों का PIN लिखें (जैसे 2580)।")}const id=uidNew(),mine0=myMember(guest);await save("members",id,{name:name.value.trim(),photo,uids:[uid],...(mine0?{forOther:true}:{}),...(guest?{guest:true}:{}),at:Date.now()});await db.doc("members/"+id+"/private/pin").set({pin:p});guest?go("guest"):view.p==="fest"?render(true):go("folder",{id})}
+   const p=guest&&!edit?String(100000+Math.floor(Math.random()*900000)):pin.value.trim();if(!/^\d{4,8}$/.test(p)){ok.disabled=false;return alertBox("4 अंकों का PIN लिखें (जैसे 2580)।")}const id=uidNew(),mine0=myMember(guest);await save("members",id,{name:name.value.trim(),photo,uids:[uid],...(mine0?{forOther:true}:{}),...(guest?{guest:true}:{}),at:Date.now()});await db.doc("members/"+id+"/private/pin").set({pin:p});guest?go("guest"):view.p==="fest"?render(true):go("folder",{id})}
   catch(e){ok.disabled=false;alertBox("सेव नहीं हुआ। शायद लिखने की अनुमति नहीं है — आयोजक से कहें।")}}},edit?"सेव करें":guest?"आगे बढ़ें":"मेरी प्रोफ़ाइल बनाएँ");
- return el("div",null,el("div",{class:"card"},el("h2",{class:"center"},edit?"नाम / फ़ोटो बदलें":guest?"अतिथि के रूप में जुड़ें":"भजन टीम में अपनी प्रोफ़ाइल बनाएँ"),prev,
-  el("div",{class:"center"},el("button",{class:"btn o",onclick:()=>take.click()},...ico("cam","फ़ोटो खींचें")),el("button",{class:"btn o",onclick:()=>pick.click()},...ico("gal","गैलरी से चुनें")),adj),take,pick,
-  el("label",{for:"jname"},"नाम"),name,!edit&&[el("label",{for:"jpin"},"अपना गुप्त PIN (याद रखें — नए फ़ोन पर अपना फ़ोल्डर वापस पाने के काम आएगा)"),pin],ok,!edit&&claimBox(guest),!edit&&el("p",{class:"note"},"आपका नाम, फ़ोटो और भजन मंडली के सभी सदस्य देख सकेंगे।")),edit&&delCard(edit))
+ return el("div",null,el("div",{class:"card"},el("h2",{class:"center"},edit?"नाम / फ़ोटो बदलें":guest?"🙏 अतिथि — अपना भजन जोड़ें":"भजन टीम में अपनी प्रोफ़ाइल बनाएँ"),!(guest&&!edit)&&prev,
+  !(guest&&!edit)&&[el("div",{class:"center"},el("button",{class:"btn o",onclick:()=>take.click()},...ico("cam","फ़ोटो खींचें")),el("button",{class:"btn o",onclick:()=>pick.click()},...ico("gal","गैलरी से चुनें")),adj),take,pick],
+  guest&&!edit&&el("p",{class:"note",style:"margin-top:0"},L("बस अपना नाम लिखें और आगे बढ़ें — फिर अपना भजन पेस्ट कर दें। कोई पासवर्ड या प्रोफ़ाइल नहीं चाहिए।","Just write your name and continue — then paste your bhajan. No password or profile needed.")),
+  el("label",{for:"jname"},"नाम"),name,!edit&&!guest&&[el("label",{for:"jpin"},"अपना गुप्त PIN (याद रखें — नए फ़ोन पर अपना फ़ोल्डर वापस पाने के काम आएगा)"),pin],ok,!edit&&!guest&&claimBox(guest),!edit&&el("p",{class:"note"},"आपका नाम, फ़ोटो और भजन मंडली के सभी सदस्य देख सकेंगे।")),edit&&delCard(edit))
 }
 
 async function pdfImages(f){await loadPdf();if(!window.pdfjsLib)throw{user:"PDF पढ़ने का हिस्सा लोड नहीं हुआ। पन्ने की फ़ोटो लें।"};
@@ -733,6 +734,15 @@ function nityaCardOld(){return true?el("button",{class:"card row item nit",style
 function catTile(c){const n=bhajans.filter(b=>cat(b.cat).k===c.k).length;return el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c)+(n?"":";opacity:.55"),onclick:()=>go("all",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,n+L(" भजन"," bhajans")))}
 function festTile(c){const l=bhajans.filter(b=>b.cat===c.k),n=new Set(l.map(b=>b.memberId)).size;
  return el("button",{class:"cat",style:"background:"+c.c+";min-height:110px",onclick:()=>c.k==="guest"?go("guest"):go("fest",{cat:c.k})},el("i",{"aria-hidden":"true"},c.g),c.n,el("small",null,l.length+L(" भजन · "," bhajans · ")+n+(c.k==="guest"?L(" अतिथि"," guests"):L(" गायक"," singers"))))}
+function a4Poster(){const tl=LINK+"#team",gl=LINK+"#guest",wlk=LINK+"#live",mk=(c,ic,h,e,steps,se,url)=>el("div",{class:"a4c",style:"--c:"+c},el("div",{class:"a4q"},qrBox(url)),el("div",{class:"a4t"},el("div",{class:"a4h"},ic+" "+h),el("div",{class:"a4e"},e),el("ol",null,steps.map(x=>el("li",null,x))),el("div",{class:"a4se"},se)));
+ const lg=document.querySelector("#logo img"),pg=el("div",{class:"a4p"},el("div",{class:"a4bar"},el("button",{class:"btn",onclick:()=>window.print()},"🖨 ",L("प्रिंट करें / PDF सेव करें","Print / save PDF")),el("button",{class:"btn o",onclick:()=>{pg.remove();document.body.classList.remove("printing")}},"✕ ",L("बंद करें","Close"))),
+  el("div",{class:"a4"},el("div",{class:"a4top"},lg&&lg.src?el("img",{src:lg.src,alt:""}):null,el("div",null,el("div",{class:"a4ttl"},"EHMCC भजन टीम"),el("div",{class:"a4sub"},"Edinburgh Hindu Mandir & Cultural Centre"))),
+   el("div",{class:"a4lead"},"🙏 अपने फ़ोन के कैमरे से QR कोड स्कैन करें · Scan a QR code with your phone camera"),
+   mk("#b5651d","🪔","भक्तजन — LIVE भजन देखें","Devotees — follow the bhajan LIVE",["स्कैन करें — कोई पासवर्ड या प्रोफ़ाइल नहीं","जो भजन अभी गाया जा रहा है, वह आपके फ़ोन पर अपने-आप खुल जाएगा","हिंदी, ગુજરાતી या English में पढ़ें"],"Scan · the bhajan being sung opens on your phone by itself · read in Hindi, Gujarati or English",wlk),
+   mk("#4f6b2a","🙏","अतिथि गायक — अपना भजन जोड़ें","Guest singers — add your bhajan",["स्कैन करें — कोई पासवर्ड नहीं","सिर्फ़ अपना नाम लिखें","अपना भजन पेस्ट करें — सबके फ़ोन पर दिखेगा"],"Scan · write your name · paste your bhajan · no password, no profile",gl),
+   mk("#8a1c2b","🎤","भजन टीम गायक — अपनी प्रोफ़ाइल बनाएँ","Bhajan team singers — create your profile",["स्कैन करें और टीम पासवर्ड डालें (आयोजक से पूछें)","अपनी फ़ोटो और नाम से प्रोफ़ाइल बनाएँ","अपने भजन जोड़ें और LIVE गाएँ"],"Scan · enter the team password (ask the organiser) · create your profile · add your bhajans",tl),
+   el("div",{class:"a4foot"},"जय श्री राम 🙏 · ",LINK.replace(/^https?:\/\//,"").replace(/\/$/,""))));
+ document.querySelectorAll(".a4p").forEach(x=>x.remove());document.body.append(pg);document.body.classList.add("printing");window.scrollTo(0,0)}
 function qrBox(url){const qr=el("div",{class:"qr"});if(!window.qrcode&&url.startsWith("https")){qr.textContent="…";loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js").then(()=>qr.replaceWith(qrBox(url)),()=>{qr.textContent="QR कोड लोड नहीं हुआ"});return qr}if(window.qrcode&&url.startsWith("https")){const q=qrcode(0,"M");q.addData(url);q.make();qr.innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true})}else qr.textContent="QR कोड लोड नहीं हुआ";return qr}
 function ptile(m){return el("button",{class:"ptile"+(m.guest?" g":"")+(owns(m)?" me":""),style:"--h:"+hue(m.name),onclick:()=>go("folder",{id:m.id})},avatar(m),el("b",{class:"uc"},m.name))}
 function pcard(m){const l=bhajans.filter(b=>b.memberId===m.id).sort((a,b)=>(b.at||0)-(a.at||0));
@@ -956,12 +966,14 @@ const pages={
  invite(){
   const bf=el("input",{type:"file",accept:"image/*",hidden:""});bf.onchange=async()=>{const f=bf.files[0];if(!f)return;try{const cv=await shrink(f,1200);const img=cv.toDataURL("image/jpeg",.72);if(db)await db.doc("config/banner").set({img});else setBanner(img);alertBox("बैनर बदल गया।")}catch(e){alertBox("बैनर सेव नहीं हुआ।")}};
   const lf=el("input",{type:"file",accept:"image/*",hidden:""});lf.onchange=async()=>{const f=lf.files[0];if(!f)return;try{const cv=await shrink(f,256,true);const x=cv.getContext("2d");const t=document.createElement("canvas");t.width=t.height=256;const tx=t.getContext("2d");tx.fillStyle="#fff";tx.fillRect(0,0,256,256);tx.drawImage(cv,0,0);const img=t.toDataURL("image/jpeg",.85);if(db)await db.doc("config/logo").set({img});else setLogo(img);alertBox("लोगो लग गया।")}catch(e){alertBox("लोगो सेव नहीं हुआ।")}};
-  const tl=LINK+"#team",gl=LINK+"#guest";const c1=el("button",{class:"btn",onclick:()=>copy(tl,c1)},...ico("copy","टीम लिंक कॉपी करें")),c2=el("button",{class:"btn",onclick:()=>copy(gl,c2)},...ico("copy","गेस्ट लिंक कॉपी करें"));
+  const tl=LINK+"#team",gl=LINK+"#guest",wlk=LINK+"#live";const c1=el("button",{class:"btn",onclick:()=>copy(tl,c1)},...ico("copy","टीम लिंक कॉपी करें")),c2=el("button",{class:"btn",onclick:()=>copy(gl,c2)},...ico("copy","गेस्ट लिंक कॉपी करें"));
   const np=el("input",{type:"text",placeholder:"नया टीम पासवर्ड",id:"np"}),sp=el("button",{class:"btn",onclick:async()=>{const v=np.value.trim();if(v.length<4)return alertBox("कम से कम 4 अक्षर का पासवर्ड रखें।");sp.disabled=true;try{await db.doc("secret/main").set({team:v,at:Date.now()});np.value="";alertBox("नया पासवर्ड सेव हो गया। यह पासवर्ड सिर्फ़ टीम को बताएँ।")}catch(e){alertBox("पासवर्ड सेव नहीं हुआ।")}sp.disabled=false}},"पासवर्ड सेव करें");
   const ci=el("button",{class:"btn",onclick:()=>copy(inviteText(),ci,"कॉपी हो गया — WhatsApp में पेस्ट करें")},...ico("copy","निमंत्रण संदेश कॉपी करें"));
   return [el("h2",null,"QR कोड और लिंक"),
    el("div",{class:"card"},el("h3",{style:"margin-top:0"},L("निमंत्रण संदेश (WhatsApp के लिए)","Invitation message")),el("p",{class:"sample",style:"margin:0 0 6px"},L("ऐप की विशेषताएँ, लिंक और जुड़ने का तरीका — एक बार में कॉपी करें। इसमें पासवर्ड नहीं है।","Features, links and how to join — copy in one tap. No password inside.")),el("pre",{class:"invt"},inviteText()),ci,tourBtn()),
+   el("button",{class:"btn big1",style:"width:100%;margin:6px 0 10px",onclick:a4Poster},"🖨 ",L("A4 पोस्टर — तीनों QR एक पेज पर (प्रिंट करें)","A4 poster — all 3 QR codes on one page (print)")),
    el("div",{class:"grid",style:"grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))"},
+    el("div",{class:"card center"},el("span",{class:"badge",style:"background:#b5651d"},L("भक्त — LIVE भजन देखें","Devotees — watch LIVE")),el("p",null,L("मंदिर में आए भक्त स्कैन करें → जो भजन LIVE चल रहा है वह उनके फ़ोन पर अपने-आप दिखेगा","Devotees scan → the LIVE bhajan shows on their phone by itself")),qrBox(wlk)),
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:var(--acc)"},"भजन टीम"),el("p",null,"टीम के नए सदस्य स्कैन करें → पासवर्ड डालें → अपनी फ़ोटो और नाम से प्रोफ़ाइल बनाएँ"),qrBox(tl),c1),
     el("div",{class:"card center"},el("span",{class:"badge",style:"background:#4f6b2a"},"अतिथि / Guest"),el("p",null,"अतिथि स्कैन करें → बिना पासवर्ड अतिथि भजन में अपना भजन डालें"),qrBox(gl),c2)),
    admin&&(binBox([...delM.map(x=>binRow(x.name,L("प्रोफ़ाइल · ","Profile · ")+daysLeft(x)+L(" दिन बाकी"," days left"),()=>restoreM(x))),...delB.filter(b=>!delM.some(x=>x.id===b.memberId)).map(b=>binRow(b.title,((byId(members,b.memberId)||{}).name||"")+" · "+daysLeft(b)+L(" दिन बाकी"," days left"),()=>restoreB(b)))],L("रीसायकल बिन (आयोजक)","Recycle bin (organiser)"))||el("p",{class:"sample"},L("रीसायकल बिन खाली है।","Recycle bin is empty."))),
@@ -1005,24 +1017,41 @@ let shown="",lastMe="";
 const NAV=()=>[["home","home",L("होम","Home")],["prog","list",L("आज के भजन","Today")],["attend","tick",L("उपस्थिति","Attendance")],["all","book",L("सभी भजन","All bhajans")],["invite","add",L("QR / जोड़ें","QR / Invite")]];
 const GNAV=()=>[["home","home",L("होम","Home")],["prog","list",L("आज के भजन","Today")],["all","book",L("सभी भजन","All bhajans")],["gate","lock",L("टीम में आएँ","Join team")]];
 const TEAMONLY=["invite","attend","dev","reviews"];
+let wLang="hi";try{wLang=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!["hi","gu","ro"].includes(wLang))wLang="hi";let wZoom=1;
+function watchLyr(b){const box=el("div",{class:"wlyr"}),k=cat(b.cat).c,pl=!!b.nitya;
+ const put=(t,x,ro)=>{const n=el("div",{class:"lyr"+(ro?" "+ro:"")});paintLyr(n,x,k,pl,t);box.replaceChildren(n)};
+ if(wLang==="hi"&&!needsConv(b))put(b.title,b.text,false);else{box.append(el("p",{class:"note"},L("भाषा बदल रहे हैं…","Changing language…")));translated(b,wLang).then(r=>put(r.title,r.text,wLang),()=>put(b.title,b.text,false))}
+ box.style.setProperty("--rfs",Math.round(22*wZoom)+"px");return box}
+pages.watch=()=>{const lb=live&&findB(live),lm=lb&&byId(members,lb.memberId),n=nextSess(),ids=todayIds();
+ const lch=el("div",{class:"lch wlch"},[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","English"]].map(([k,t])=>el("button",{class:wLang===k?"sel":"",onclick:()=>{wLang=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}render(true)}},t)));
+ const zb=(t,f)=>el("button",{class:"btn o sm",onclick:()=>{wZoom=Math.max(.7,Math.min(2,wZoom*f));render(true)}},t);
+ return [el("div",{class:"whead"},el("b",null,"🙏 ",L("भजन — लाइव","Bhajan — LIVE")),el("small",null,L("जो भजन अभी गाया जा रहा है, वह यहाँ अपने-आप दिखेगा","The bhajan being sung now appears here by itself"))),
+  lb?[el("div",{class:"wlive"},el("span",{class:"dot"},"LIVE"),el("div",{style:"flex:1;min-width:0"},el("b",{class:"uc",style:"display:block"},lb.title),lm&&el("small",null,lm.name+L(" गा रहे हैं"," is singing")))),
+   el("div",{class:"row",style:"justify-content:space-between;align-items:center;margin:8px 0"},lch,el("div",{class:"row",style:"gap:6px"},zb("A−",1/1.15),zb("A+",1.15))),
+   el("div",{class:"card wcard"},el("div",{class:"ttl"},lb.title),watchLyr(lb))]
+  :[el("div",{class:"card center wwait"},el("div",{style:"font-size:46px"},"🪔"),el("h3",null,L("अभी कोई भजन LIVE नहीं है","No bhajan is LIVE right now")),
+    el("p",null,L("जैसे ही गायक 'LIVE' दबाएँगे, भजन इसी पेज पर अपने-आप खुल जाएगा। पेज खुला रखें।","As soon as a singer taps LIVE, the bhajan opens on this page by itself. Keep this page open.")),
+    n&&el("p",{class:"note"},L("अगला भजन: ","Next bhajan: "),el("b",null,fmtS(n.s)),sLine(n.s)?" · "+sLine(n.s):"")),
+   ids.length?[el("h3",{style:"margin:14px 4px 6px"},L("आज के भजन","Today's bhajans")),ids.map(id=>{const b=findB(id),m=b&&byId(members,b.memberId);return b&&el("button",{class:"card wrow",onclick:()=>sing(id,ids)},el("b",{class:"uc"},b.title),m&&el("small",null,m.name))})]:null],
+  el("p",{class:"center",style:"margin-top:18px"},el("button",{class:"hlink",onclick:()=>{view={p:"gate"};render(true)}},L("भजन गायक हैं? यहाँ से जुड़ें","Are you a singer? Join here")))]};
 function render(force){paintBell();if((isTeam()||role==="guest")&&!document.querySelector(".tour")){let seen="1";try{seen=localStorage.getItem("ehmccTour")}catch(e){}if(!seen)setTimeout(()=>{if(!document.querySelector(".tour"))tour()},900)}if(ui==="en")queueMicrotask(()=>trNode(document.body));
- if(!isTeam()){if(role!=="guest"&&view.p!=="gate")view={p:"gate"};else if(role==="guest"&&(TEAMONLY.includes(view.p)||(view.p==="join"&&!(view.edit&&(byId(members,view.edit)||{}).guest))))view={p:"home"}}
+ if(!isTeam()){if(role==="bhakt"&&view.p!=="gate"&&view.p!=="watch")view={p:"watch"};else if(role!=="guest"&&role!=="bhakt"&&view.p!=="gate")view={p:"gate"};else if(role==="guest"&&(TEAMONLY.includes(view.p)||(view.p==="join"&&!(view.edit&&(byId(members,view.edit)||{}).guest))))view={p:"home"}}
  const p=view.p,key=p+(view.id||"")+(view.cat||"")+(view.edit||"");
  const tab={reviews:"home",ppl:"home",dev:"home",folder:"home",cat:"home",join:"home",fest:"home",guest:"home",bhajan:"all",nitya:"home"}[p]||p;
  const navs=isTeam()?NAV():role==="guest"?GNAV():[];
- $("#nav").replaceChildren(...navs.map(([k,i,t])=>el("button",{class:tab===k?"sel":"",onclick:()=>go(k)},svgI(IC[i]),t)));
+ $("#nav").hidden=!navs.length;$("#nav").replaceChildren(...navs.map(([k,i,t])=>el("button",{class:tab===k?"sel":"",onclick:()=>go(k)},svgI(IC[i]),t)));
  const meNow=!!myMember()+"|"+!!myMember(true)+"|"+isTeam();if(meNow!==lastMe){lastMe=meNow;force=true}
  const a=$("#app"),dirty=[...a.querySelectorAll("textarea,input[type=text]:not(#q)")].some(i=>i.value);
  if(!force&&document.querySelector(".crop"))return;
  if(!force&&key===shown&&(dirty||a.querySelector("img[alt='आपकी फ़ोटो'],[data-tick='1']")))return;
  shown=key;
  a.replaceChildren(...pages[p]().flat(2).filter(Boolean));
- const tb=p!=="home"&&p!=="gate"?el("div",{class:"topbar"},el("button",{class:"btn o sm",onclick:back},L("← वापस","← Back")),el("button",{class:"btn sm",onclick:()=>go("home")},svgI(IC.home),L("होम","Home"))):null,lbr=p!=="gate"?liveBar():null;if(tb||lbr)a.prepend(el("div",{class:"stick"},lbr,tb));
- awake(p==="bhajan");
+ const tb=p!=="home"&&p!=="gate"&&p!=="watch"?el("div",{class:"topbar"},el("button",{class:"btn o sm",onclick:back},L("← वापस","← Back")),el("button",{class:"btn sm",onclick:()=>go("home")},svgI(IC.home),L("होम","Home"))):null,lbr=p!=="gate"&&p!=="watch"?liveBar():null;if(tb||lbr)a.prepend(el("div",{class:"stick"},lbr,tb));
+ awake(p==="bhajan"||p==="watch");
  if(!db&&loaded)a.prepend(el("p",{class:"note warn"},dbErr||"डेटा से नहीं जुड़ पाया — इंटरनेट देखें।"));
 }
 
-{const h=location.hash.slice(1);if(h==="attend"&&role==="team")view={p:"attend"};else if(h==="guest"&&role!=="team"){setRole("guest");view={p:"home"}}else if(h==="team"&&role!=="team")view={p:"gate",focus:1}}
+{const h=location.hash.slice(1);if(h==="live"){if(!role)setRole("bhakt");view={p:"watch"}}else if(h==="attend"&&role==="team")view={p:"attend"};else if(h==="guest"&&role!=="team"){setRole("guest");view={p:"home"}}else if(h==="team"&&role!=="team")view={p:"gate",focus:1}}
 try{history.replaceState({v:view},"")}catch(e){}
 render(true);
 (async()=>{
