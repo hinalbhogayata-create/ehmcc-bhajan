@@ -19,12 +19,12 @@ const days=Array.isArray(S.days)?S.days:[0,2],off=S.off||[],extra=S.extra||[];
 const isDay=days.includes(wd)||extra.includes(today),cancelled=isDay&&off.includes(today);
 if(!isDay){console.log(today,"is not a bhajan day");process.exit(0)}
 const inf={...(S.def||{}),...Object.fromEntries(Object.entries((S.info||{})[today]||{}).filter(([,v])=>v))};
-const line=[inf.t,inf.time,inf.place].filter(Boolean).join(" · ");
+const line=[inf.t,inf.time,inf.place].filter(Boolean).join(" · "),title=inf.alt?"🙏 आज भजन की जगह: "+inf.alt:"🙏 आज भजन है";
 let members=[],page="";do{const r=await (await fetch(DB+"members?pageSize=300"+(page?"&pageToken="+page:""),{headers:H})).json();members.push(...(r.documents||[]).map(doc));page=r.nextPageToken||""}while(page);
 webpush.setVapidDetails("https://hinalbhogayata-create.github.io/ehmcc-bhajan/",PUB,priv);
 let sent=0,fail=0;
 for(const m of members){if(m.guest||!Array.isArray(m.push))continue;const going=Array.isArray(m.days)&&m.days.includes(today);
  const msg=cancelled?{title:"🙏 आज भजन नहीं है",body:"आज का भजन रद्द है। अगले भजन में मिलते हैं। जय श्री कृष्ण 🙏",tag:"ehmcc-"+today}
-  :{title:"🙏 आज भजन है",body:(line?line+"\n":"")+(going?"आपकी उपस्थिति लगी है ✓":"आ रहे हैं? ऐप खोलकर ✓ \"मैं आऊँगा\" दबाएँ"),tag:"ehmcc-"+today,url:"./#attend"};
+  :{title,body:(line?line+"\n":"")+(going?"आपकी उपस्थिति लगी है ✓":"आ रहे हैं? ऐप खोलकर ✓ \"मैं आऊँगा\" दबाएँ"),tag:"ehmcc-"+today,url:"./#attend"};
  for(const s of m.push){if(!s||!s.e)continue;try{await webpush.sendNotification({endpoint:s.e,keys:{p256dh:s.p,auth:s.a}},JSON.stringify(msg),{TTL:6*3600});sent++}catch(e){fail++;console.log("fail",e.statusCode||e.message)}}}
 console.log(today,cancelled?"cancelled":"bhajan","— sent",sent,"failed",fail);
