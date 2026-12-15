@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="62";
+const APPV="63";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -188,10 +188,34 @@ async function bellTap(){unlockA();const on=alertOn(),need=on&&canNote()&&Notifi
  paintBell();document.querySelectorAll(".btoast").forEach(x=>x.remove());const t=el("div",{class:"btoast",role:"status"},alertOn()?L("🔔 LIVE घंटी चालू — कोई भजन LIVE करेगा तो घंटी बजेगी","Bell on — rings when someone goes LIVE"):L("LIVE घंटी बंद","LIVE bell off"));document.body.append(t);setTimeout(()=>t.remove(),2600)}
 // Attendance: each member ticks "present today"; stored as ISO dates in their own member doc (from 1 Jan for yearly %)
 const dayISO=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const presToday=()=>{const t=dayISO();return team().filter(m=>Array.isArray(m.days)&&m.days.includes(t))};
-async function markDay(m,on){const t=dayISO();let d=(Array.isArray(m.days)?m.days:[]).filter(x=>typeof x==="string"&&/^\d{4}-\d\d-\d\d$/.test(x)&&x!==t);if(on)d.push(t);d.sort();
+// भजन के दिन: हर हफ़्ते तय दिन (default रविवार + मंगलवार), आयोजक किसी दिन को रद्द कर सकता है या अलग दिन जोड़ सकता है (config/sched)
+let SCH={days:[0,2],off:[],extra:[]};
+const WDH=["रविवार","सोमवार","मंगलवार","बुधवार","गुरुवार","शुक्रवार","शनिवार"],WDE=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const isoD=x=>{const [y,m,d]=x.split("-").map(Number);return new Date(y,m-1,d)};
+const fmtS=x=>{const d=isoD(x);return d.toLocaleDateString(ui==="en"?"en-GB":"hi-IN",{weekday:"long",day:"numeric",month:"long"})};
+const relS=x=>{const t=new Date(),n=Math.round((isoD(x)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);return n===0?L("आज","Today"):n===1?L("कल","Tomorrow"):L(WDH[isoD(x).getDay()],WDE[isoD(x).getDay()])};
+function sessions(n=8){const out=[],t=new Date();for(let i=0;i<70&&out.length<n;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),x=dayISO(d),reg=SCH.days.includes(d.getDay()),ex=SCH.extra.includes(x);if(reg||ex)out.push({s:x,off:SCH.off.includes(x),ex:ex&&!reg})}return out}
+const nextSess=()=>sessions(12).find(x=>!x.off)||null;
+const offSoon=()=>{const n=nextSess();return sessions(6).filter(x=>x.off&&(!n||x.s<n.s||isoD(x.s)-new Date()<7*864e5))};
+const presOn=x=>x?team().filter(m=>Array.isArray(m.days)&&m.days.includes(x)):[];
+const presToday=()=>presOn((nextSess()||{}).s);
+async function saveSch(n){const keep=x=>x>=dayISO(new Date(Date.now()-864e5));n={days:[...new Set(n.days)].filter(d=>d>=0&&d<7).sort(),off:[...new Set(n.off)].filter(keep).sort(),extra:[...new Set(n.extra)].filter(keep).sort()};
+ if(!db){SCH=n;render(true);return}try{await db.doc("config/sched").set({...n,at:Date.now()})}catch(e){alertBox(L("भजन के दिन सेव नहीं हो पाए। दोबारा कोशिश करें।","Could not save the bhajan days."))}}
+async function markDay(m,on,x){x=x||(nextSess()||{}).s||dayISO();let d=(Array.isArray(m.days)?m.days:[]).filter(y=>typeof y==="string"&&/^\d{4}-\d\d-\d\d$/.test(y)&&y!==x);if(on)d.push(x);d.sort();
  if(db){try{await db.doc("members/"+m.id).update({days:d})}catch(e){alertBox(L("उपस्थिति सेव नहीं हो पाई। दोबारा कोशिश करें।","Could not save attendance. Please try again."))}}else{m.days=d;render(true)}}
-function attendCard(){const me=myMember(),p=presToday(),here=!!(me&&p.includes(me));
+function attendCard(){const me=myMember(),n=nextSess(),p=presOn(n&&n.s),here=!!(me&&p.includes(me)),o=offSoon();
+ const due=n&&me&&!here&&isoD(n.s)-new Date(new Date().toDateString())<=864e5;
+ return el("div",{class:"hcard attc"+(due?" due":"")},
+  o.map(x=>el("div",{class:"aoff"},"🚫 ",fmtS(x.s),L(" को भजन नहीं है"," — no bhajan"))),
+  n?[el("div",{class:"ahd",onclick:()=>go("attend")},el("div",{style:"flex:1"},el("small",null,L("आगामी भजन","Next bhajan")),el("b",null,relS(n.s)+" · "+fmtS(n.s).replace(/^[^,]*,\s*/,""))),el("span",{class:"acnt"},el("b",null,String(p.length)),el("small",null,L("आ रहे हैं","coming")))),
+   el("div",{class:"arow2"},el("span",{class:"stack",onclick:()=>go("attend")},p.slice(0,5).map(m=>avatar(m)),p.length>5?el("i",null,"+"+(p.length-5)):null,!p.length?el("small",null,L("अभी किसी ने ✓ नहीं किया","Nobody yet")):null),
+    me&&el("button",{class:"agoing"+(here?" on":""),"aria-pressed":String(here),onclick:()=>markDay(me,!here,n.s)},here?L("✓ मैं आऊँगा","✓ I'm coming"):L("मैं आऊँगा?","I'll come?"))),
+   due&&el("small",{class:"adue"},L("🔔 याद दिलाना: ","🔔 Reminder: ")+relS(n.s)+L(" भजन है — आ रहे हैं तो ✓ दबाएँ"," is bhajan — tap ✓ if you're coming"))]
+  :el("small",null,L("अभी कोई भजन का दिन तय नहीं है","No bhajan day set yet")))}
+function remindText(){const n=nextSess(),o=offSoon(),u=location.origin+location.pathname;
+ return "🙏 जय श्री कृष्ण — EHMCC भजन टीम\n\n"+o.map(x=>"🚫 "+fmtS(x.s)+" को भजन नहीं है।\n").join("")+(n?"🪔 "+relS(n.s)+", "+fmtS(n.s)+" को भजन है।\nआ रहे हैं तो ऐप में ✓ \"मैं आऊँगा\" दबाएँ:\n"+u:"")}
+async function sendRemind(){const t=remindText();try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==="AbortError")return}window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}
+function attendPill(){const me=myMember(),p=presToday(),here=!!(me&&p.includes(me));
  return pill("attend",svgI(IC.tick),L("आज की उपस्थिति — ","Present today — ")+p.length,p.length?p.map(m=>m.name).join(", "):L("आज भजन में आ रहे हैं? ✓ दबाएँ","Coming today? Tap ✓"),()=>go("attend"),
   me?el("button",{class:"bellt"+(here?" on":""),"aria-pressed":String(here),onclick:e=>{e.stopPropagation();markDay(me,!here)}},svgI(IC.tick),el("span",null,here?L("मैं उपस्थित","I'm in"):L("मैं आऊँगा","I'll come"))):(p.length?el("span",{class:"pfaces"},p.slice(0,4).map(m=>avatar(m))):undefined))}
 function alertCard(){const on=alertOn(),need=on&&canNote()&&Notification.permission==="default";
@@ -613,6 +637,12 @@ function festBody(f,m,one){const [n,e,em]=FINFO[f.k],l=festPicks(f,m),nit=(FNIT[
 function festCard(m){if(!m)return null;const fs=festNow();if(!fs.length)return null;const f=fs[0],[n,e,em]=FINFO[f.k],cnt=festPicks(f,m).length;
  const head=pill("festp"+(hOpen.fest?" open":""),el("span",{class:"fem","aria-hidden":"true"},em),L("शुभ अवसर: ","Festival: ")+L(n,e),festWhen(f)+(cnt?L(" · आपके "+cnt+" भजन"," · "+cnt+" of your bhajans"):""),()=>hTog("fest"),hArrow("fest"));
  return hOpen.fest?[head,...fs.map(x=>festBody(x,m,x===f))]:head}
+function festHero(m){const fs=festNow();if(!fs.length)return null;const f=fs[0],[n,e]=FINFO[f.k],cnt=m?festPicks(f,m).length:0,days=Math.max(f.left,0);
+ const cd=f.left>0?el("div",{class:"fcd"},el("b",null,String(days)),el("small",null,L("दिन बाकी","days left"))):el("div",{class:"fcd"},el("b",null,"🎉"),el("small",null,f.left===0?L("आज है","Today"):L("चल रहा है","On now")));
+ const hero=el("div",{class:"fhero"},el("div",{class:"frow"},el("div",{style:"flex:1;min-width:0"},el("div",{class:"fk"},L("शुभ अवसर","FESTIVAL")),el("h2",null,L(n,e))),cd),
+  el("div",{class:"frow",style:"margin-top:6px"},el("div",{class:"fs"},f.d.toLocaleDateString(ui==="en"?"en-GB":"hi-IN",{day:"numeric",month:"long"})+(cnt?L(" · आपके "+cnt+" भजन"," · "+cnt+" of yours"):"")),
+   m?el("button",{class:"gbtn",onclick:()=>hTog("fest")},hOpen.fest?L("बंद करें ▴","Close ▴"):L("भजन देखें ›","See bhajans ›")):null));
+ return hOpen.fest&&m?[hero,...fs.map(x=>festBody(x,m,x===f))]:hero}
 function todayList(tp){if(!tp.length)return null;return el("div",{class:"flist tlist"},tp.map((id,i)=>{const b=byId(bhajans,id);if(!b)return null;const m=byId(members,b.memberId);
  return el("button",{class:"fsug",onclick:()=>sing(id,tp)},el("span",{class:"fno g"},String(i+1)),el("span",{class:"fti"},b.title),m?avatar(m):null)}))}
 function nityaCard(){return pill("nit",el("img",{class:"pimg",src:"img/logo-256.jpg",alt:""}),L("मंदिर की नित्य स्तुति","Temple Nitya Stuti"),L("राम स्तुति · चालीसा · अष्टक · सुंदर कांड","Ram Stuti · Chalisa · Ashtak · Sundar Kand"),()=>go("nitya"))}
@@ -673,12 +703,25 @@ const pages={
    el("div",{class:"sec"},el("h2",null,L("मेरे संदेश","My requests")+" ("+devReq.length+")")),
    devReq.length?[...devReq].reverse().map(x=>{const [lab,c]=st(x),g=devLog[x.id];return el("div",{class:"card dreq"},el("div",{class:"row",style:"justify-content:space-between;gap:8px"},el("span",{class:"dst "+c},lab),el("small",{style:"color:var(--mut)"},new Date(x.at).toLocaleString("hi-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))),el("p",{style:"margin:6px 0;white-space:pre-wrap"},x.t),x.img?el("img",{src:x.img,style:"max-width:100px;border-radius:8px"}):null,g&&g.m?el("p",{class:"dans"},"Claude: "+g.m):null,
      !g?el("button",{class:"btn o sm",onclick:async()=>{try{const d=await db.doc("config/devreq").get();const it=(d.data().items||[]).filter(y=>y.id!==x.id);await db.doc("config/devreq").set({items:it})}catch(e){alertBox("हटा नहीं पाए।")}}},L("यह संदेश हटाएँ","Delete this request")):null)}):el("p",{class:"note"},L("अभी कोई संदेश नहीं।","No requests yet."))]},
- attend(){const me=myMember(),p=presToday(),here=!!(me&&p.includes(me)),cy=new Date().getFullYear(),yrs=[...new Set([cy,...team().flatMap(m=>(m.days||[]).map(d=>+String(d).slice(0,4)))])].filter(y=>y>=2026&&y<=cy).sort((a,b)=>b-a),yr=String(view.yr||cy),
+ attend(){const me=myMember(),nx=nextSess(),p=presOn(nx&&nx.s),here=!!(me&&p.includes(me)),cy=new Date().getFullYear(),yrs=[...new Set([cy,...team().flatMap(m=>(m.days||[]).map(d=>+String(d).slice(0,4)))])].filter(y=>y>=2026&&y<=cy).sort((a,b)=>b-a),yr=String(view.yr||cy),
    tm=team(),sess=new Set(tm.flatMap(m=>(m.days||[]).filter(d=>typeof d==="string"&&d.startsWith(yr)))),N=sess.size;
   const rows=tm.map(m=>({m,c:(m.days||[]).filter(d=>typeof d==="string"&&d.startsWith(yr)).length})).sort((a,b)=>b.c-a.c||a.m.name.localeCompare(b.m.name));
-  return [el("div",{class:"sec"},el("h2",null,svgI(IC.tick),L("आज की उपस्थिति","Present today")+" — "+p.length)),
-   me&&el("button",{class:"btn big1"+(here?"":" o"),onclick:()=>markDay(me,!here)},here?L("✓ मैं आज उपस्थित हूँ (हटाने के लिए दबाएँ)","✓ I'm present today (tap to undo)"):L("✓ आज मैं भजन में आऊँगा","✓ I'll come to bhajan today")),
-   p.length?el("div",{class:"pgrid"},p.map(ptile)):el("p",{class:"note"},L("अभी तक किसी ने टिक नहीं किया।","Nobody has ticked yet.")),
+  const ss=sessions(8),newX=el("input",{type:"date",min:dayISO(),class:"dinp"});
+  return [el("div",{class:"sec"},el("h2",null,svgI(IC.tick),nx?L("आगामी भजन: ","Next bhajan: ")+relS(nx.s):L("उपस्थिति","Attendance"))),
+   offSoon().map(x=>el("div",{class:"aoff"},"🚫 ",fmtS(x.s),L(" को भजन नहीं है"," — no bhajan"))),
+   nx?[el("p",{style:"margin:-4px 0 8px;color:var(--mut);font-weight:600"},fmtS(nx.s)+" · "+p.length+L(" लोग आ रहे हैं"," coming")),
+    me&&el("button",{class:"btn big1"+(here?"":" o"),onclick:()=>markDay(me,!here,nx.s)},here?L("✓ मैं आऊँगा (हटाने के लिए दबाएँ)","✓ I'm coming (tap to undo)"):L("✓ मैं इस भजन में आऊँगा","✓ I'll come to this bhajan")),
+    p.length?el("div",{class:"pgrid"},p.map(ptile)):el("p",{class:"note"},L("अभी तक किसी ने ✓ नहीं किया।","Nobody has ticked yet."))]
+   :el("p",{class:"note"},L("अभी कोई भजन का दिन तय नहीं है।","No bhajan day is set.")),
+   isTeam()&&el("button",{class:"btn o",style:"width:100%;margin-top:8px",onclick:sendRemind},L("📲 WhatsApp पर याद भेजें","📲 Send reminder on WhatsApp")),
+   admin&&el("details",{class:"card",style:"margin-top:12px;border:2px solid var(--gold)"},el("summary",{style:"cursor:pointer;font-weight:800;color:var(--acc)"},L("⚙ भजन के दिन तय करें (सिर्फ़ आयोजक)","⚙ Set bhajan days (organiser)")),
+    el("p",{class:"note",style:"margin:8px 0"},L("हर हफ़्ते किन दिनों भजन होता है:","Weekly bhajan days:")),
+    el("div",{class:"seg",style:"flex-wrap:wrap;gap:6px"},WDH.map((w,i)=>el("button",{class:"chip"+(SCH.days.includes(i)?" sel":""),onclick:()=>saveSch({...SCH,days:SCH.days.includes(i)?SCH.days.filter(d=>d!==i):[...SCH.days,i]})},L(w,WDE[i])))),
+    el("p",{class:"note",style:"margin:12px 0 6px"},L("आने वाले भजन — जिस दिन भजन नहीं है, उसे 'रद्द करें' दबाएँ। सबको होम पर दिख जाएगा।","Upcoming — tap 'Cancel' for a day with no bhajan; everyone sees it on Home.")),
+    ss.map(x=>el("div",{class:"srow"+(x.off?" off":"")},el("span",{style:"flex:1"},fmtS(x.s),x.ex?L(" (अलग दिन)"," (extra)"):"",x.off?L(" — रद्द"," — cancelled"):""),
+     el("button",{class:"btn o sm",onclick:()=>x.ex&&!x.off?saveSch({...SCH,extra:SCH.extra.filter(y=>y!==x.s)}):saveSch({...SCH,off:x.off?SCH.off.filter(y=>y!==x.s):[...SCH.off,x.s]})},x.off?L("फिर से रखें","Restore"):L("रद्द करें","Cancel")))),
+    el("p",{class:"note",style:"margin:12px 0 6px"},L("कोई अलग दिन भजन रखना है (जैसे त्योहार):","Add an extra bhajan day (e.g. a festival):")),
+    el("div",{class:"row",style:"gap:8px"},newX,el("button",{class:"btn sm",onclick:()=>{const v=newX.value;if(!/^\d{4}-\d\d-\d\d$/.test(v))return alertBox(L("पहले तारीख़ चुनें।","Pick a date first."));saveSch({...SCH,extra:[...SCH.extra,v],off:SCH.off.filter(y=>y!==v)})}},L("+ जोड़ें","+ Add")))),
    el("div",{class:"sec"},el("h2",null,svgI(IC.users),L(yr+" में कितने दिन आए","Days attended in "+yr))),
    yrs.length>1&&el("div",{class:"seg",style:"margin:0 0 8px"},yrs.map(y=>el("button",{class:"chip"+(String(y)===yr?" sel":""),onclick:()=>{view.yr=y;render(true)}},String(y)))),
    el("p",{class:"note",style:"margin-top:0"},L("1 जनवरी से 31 दिसंबर तक · हर साल का रिकॉर्ड सेव रहता है","1 Jan to 31 Dec · every year's record is kept")),
@@ -709,31 +752,35 @@ const pages={
     singers.length?el("div",{class:"row",style:"justify-content:center;flex-wrap:wrap;margin-top:10px"},singers.map(m=>el("div",{class:"center",style:"font-size:14px;width:70px;cursor:pointer",onclick:()=>go("folder",{id:m.id})},avatar(m),el("div",null,m.name)))):null),
    list.length?list.map(b=>bhajanRow(b)):el("p",{class:"note"},"अभी कोई भजन नहीं है। नीचे अपना भजन पेस्ट करें — आपका नाम और फ़ोटो अपने आप साथ आएँगे।"),
    !isTeam()?el("p",{class:"note"},"इस उत्सव में भजन टीम के सदस्य भजन डालते हैं। आप सभी भजन पढ़ सकते हैं।"):me?addPanel(me,c.k,true):[el("p",{class:"note"},"भजन जोड़ने के लिए पहले अपना नाम और फ़ोटो डालें — फिर आपका हर भजन आपकी फ़ोटो के साथ यहाँ दिखेगा।"),joinForm()]]},
- home(){const me=myMember(),gm=myMember(true),tp=todayIds(),guests=members.filter(m=>m.guest);
-  const order=l=>[...l].sort((a,b)=>(owns(b)-owns(a))||(bhajans.filter(x=>x.memberId===b.id).length-bhajans.filter(x=>x.memberId===a.id).length));
-  const tSing=[...new Set(tp.map(id=>(byId(bhajans,id)||{}).memberId))].map(id=>byId(members,id)).filter(Boolean),tm=team();
-  return [liveCard(),
-   me&&isTeam()&&pill("mine",(()=>{const a=avatar(me);a.classList.add("pimg");return a})(),L("मेरे भजन","My bhajans"),bhajans.filter(b=>b.memberId===me.id).length+L(" भजन · देवता के हिसाब से फ़ोल्डर"," bhajans · folders by deity"),()=>go("folder",{id:me.id})),
-   isTeam()?(me?el("button",{class:"btn big1",onclick:()=>go("folder",{id:me.id,add:1})},L("+ मेरा नया भजन जोड़ें","+ Add my new bhajan")):el("button",{class:"btn big1",onclick:()=>go("join")},L("+ अपनी प्रोफ़ाइल बनाएँ","+ Create your profile")))
-    :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
-   pill("today",svgI(IC.music),L("आज के भजन — ","Today's bhajans — ")+tp.length,tSing.length?tSing.map(m=>m.name).join(", "):L("आज क्या गाएँगे? यहाँ दबाकर चुनें","What will you sing today? Tap to choose"),()=>go("prog")),
-   todayList(tp),
-   festCard(isTeam()?me:gm),
+ home(){const me=myMember(),gm=myMember(true),tp=todayIds(),who=isTeam()?me:gm,now=new Date();
+  const greet=L("जय श्री कृष्ण 🙏 · ","Jai Shri Krishna 🙏 · ")+now.toLocaleDateString(ui==="en"?"en-GB":"hi-IN",{weekday:"long",day:"numeric",month:"long"});
+  const nb=who?bhajans.filter(b=>b.memberId===who.id).length:0;
+  const prof=who?el("button",{class:"hprof",onclick:()=>who.guest?go("guest"):go("folder",{id:who.id})},(()=>{const a=avatar(who);a.classList.add("hav");return a})(),
+    el("span",{class:"hpt"},el("small",null,greet),el("b",{class:"uc"},L("नमस्ते, ","Namaste, ")+who.name)),el("span",{class:"hpn"},el("b",null,String(nb)),el("small",null,L("मेरे भजन","my bhajans"))),el("span",{class:"pr"},"›"))
+   :el("button",{class:"hprof",onclick:()=>go(isTeam()?"join":"guest")},el("img",{class:"hav",src:"img/logo-256.jpg",alt:""}),el("span",{class:"hpt"},el("small",null,greet),el("b",null,L("नमस्ते 🙏","Namaste 🙏"))),el("span",{class:"hpn"},el("small",{style:"font-weight:800;color:var(--acc)"},isTeam()?L("अपनी प्रोफ़ाइल बनाएँ","Create your profile"):L("अपना भजन जोड़ें","Add your bhajan"))),el("span",{class:"pr"},"›"));
+  const qa=(ic,t,fn,badge)=>el("button",{class:"qa",onclick:fn},el("span",{class:"qi"},svgI(IC[ic]),badge?el("i",{class:"qb"},badge):null),el("span",null,t));
+  const tSing=tp.length;
+  return [liveCard(),prof,
+   festHero(who),
+   el("div",{class:"qrow"},qa("add",L("नया भजन","New bhajan"),()=>who?(who.guest?go("guest"):go("folder",{id:who.id,add:1})):go(isTeam()?"join":"guest")),qa("music",L("मेरे भजन","My bhajans"),()=>who?(who.guest?go("guest"):go("folder",{id:who.id})):go(isTeam()?"join":"guest")),qa("list",L("आज की सूची","Today's list"),()=>go("prog"),tSing?String(tSing):""),
+    qa("book",L("नित्य स्तुति","Nitya Stuti"),()=>go("nitya")),qa("users",L("मंडली","Members"),()=>go("ppl"),String(team().length+members.filter(m=>m.guest).length))),
    isTeam()&&attendCard(),
-   nityaCard(),
+   tp.length?[el("div",{class:"hsec"},el("h3",null,L("आज के भजन","Today's bhajans")),el("button",{class:"hlink",onclick:()=>go("prog")},L("सूची ›","List ›"))),todayList(tp)]:null,
    (()=>{const dm=delM.filter(x=>owns(x));return dm.length?binBox(dm.map(x=>binRow(x.name,L("आपकी हटाई गई प्रोफ़ाइल · ","Your deleted profile · ")+delB.filter(b=>b.memberId===x.id).length+L(" भजन"," bhajans"),()=>restoreM(x))),L("हटाई गई प्रोफ़ाइल","Deleted profile")):null})(),
-   pill("ppl"+(hOpen.ppl?" open":""),svgI(IC.users),L("भजन मंडली के सदस्य","Bhajan team members"),tm.length+L(" सदस्य · "," members · ")+guests.length+L(" अतिथि · देखने के लिए दबाएँ"," guests · tap to see"),()=>hTog("ppl"),hArrow("ppl")),
-   hOpen.ppl&&el("div",{class:"card hbox"},
-    tm.length?el("div",{class:"pgrid"},order(tm).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
-    me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
-    el("h3",{style:"color:var(--grn);margin:14px 0 8px"},L("अतिथि","Guests")+" ("+guests.length+")"),
-    guests.length?el("div",{class:"pgrid"},order(guests).map(ptile)):el("p",{class:"note"},L("अभी कोई अतिथि नहीं है।","No guests yet.")),
-    !gm&&el("button",{class:"btn",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अतिथि के रूप में जुड़ें","+ Join as a guest"))),
-   pill("more"+(hOpen.more?" open":""),svgI(IC.book),L("और विकल्प","More"),L("उत्सव भजन · ऐप का परिचय · लॉग आउट","Festival folders · App tour · Log out"),()=>hTog("more"),hArrow("more")),
-   hOpen.more&&el("div",{class:"card hbox"},admin&&devCard(),
-    el("h3",{style:"margin:6px 0 8px"},L("उत्सव भजन","Festival bhajans")),el("div",{class:"cats"},FESTS.map(festTile)),
-    el("div",{class:"center",style:"margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"},tourBtn(),logoutBtn())),
-   el("p",{class:"center",style:"color:var(--mut);font-size:12px;margin-top:14px"},L("ऐप संस्करण ","App version ")+APPV)]},
+   el("div",{class:"hmore"},el("button",{class:"hlink",onclick:()=>go("ppl",{more:1})},L("उत्सव भजन","Festival bhajans")),"·",tourBtn(),"·",logoutBtn()),
+   admin&&devCard(),
+   el("p",{class:"center",style:"color:var(--mut);font-size:12px;margin:8px 0 70px"},L("ऐप संस्करण ","App version ")+APPV),
+   null]},
+ ppl(){const me=myMember(),gm=myMember(true),guests=members.filter(m=>m.guest);if(view.more)setTimeout(()=>{const x=document.getElementById("festsec");x&&x.scrollIntoView({block:"start"})},60);
+  const order=l=>[...l].sort((a,b)=>(owns(b)-owns(a))||(bhajans.filter(x=>x.memberId===b.id).length-bhajans.filter(x=>x.memberId===a.id).length));
+  const tm=team();
+  return [el("div",{class:"sec"},el("h2",null,svgI(IC.users),L("भजन मंडली के सदस्य","Bhajan team members")+" ("+tm.length+")")),
+   tm.length?el("div",{class:"pgrid"},order(tm).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है।","No members yet.")),
+   me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
+   el("div",{class:"sec"},el("h2",{style:"color:var(--grn)"},svgI(IC.user),L("अतिथि","Guests")+" ("+guests.length+")")),
+   guests.length?el("div",{class:"pgrid"},order(guests).map(ptile)):el("p",{class:"note"},L("अभी कोई अतिथि नहीं है।","No guests yet.")),
+   !gm&&el("button",{class:"btn",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अतिथि के रूप में जुड़ें","+ Join as a guest")),
+   el("div",{class:"sec",id:"festsec"},el("h2",null,svgI(IC.music),L("उत्सव भजन","Festival bhajans"))),el("div",{class:"cats"},FESTS.map(festTile))]},
  join(){return [joinForm(view.edit&&byId(members,view.edit))]},
  folder(){const m=byId(members,view.id);if(!m)return [el("p",{class:"note"},"फ़ोल्डर खुल रहा है…"),members.length?el("button",{class:"btn",onclick:()=>go("home")},L("होम पर जाएँ","Go to Home")):""];const list=bhajans.filter(b=>b.memberId===m.id);
   const own=canManage(m),groups=allCats().map(c=>[c,list.filter(b=>cat(b.cat).k===c.k).sort((a,b)=>(a.no||0)-(b.no||0))]).filter(g=>g[1].length||(own&&g[0].u&&g[0].owner===m.id));
@@ -856,7 +903,7 @@ const TEAMONLY=["invite","attend","dev"];
 function render(force){paintBell();if((isTeam()||role==="guest")&&!document.querySelector(".tour")){let seen="1";try{seen=localStorage.getItem("ehmccTour")}catch(e){}if(!seen)setTimeout(()=>{if(!document.querySelector(".tour"))tour()},900)}if(ui==="en")queueMicrotask(()=>trNode(document.body));
  if(!isTeam()){if(role!=="guest"&&view.p!=="gate")view={p:"gate"};else if(role==="guest"&&(TEAMONLY.includes(view.p)||(view.p==="join"&&!(view.edit&&(byId(members,view.edit)||{}).guest))))view={p:"home"}}
  const p=view.p,key=p+(view.id||"")+(view.cat||"")+(view.edit||"");
- const tab={dev:"home",folder:"home",cat:"home",join:"home",fest:"home",guest:"home",bhajan:"all",nitya:"home"}[p]||p;
+ const tab={ppl:"home",dev:"home",folder:"home",cat:"home",join:"home",fest:"home",guest:"home",bhajan:"all",nitya:"home"}[p]||p;
  const navs=isTeam()?NAV():role==="guest"?GNAV():[];
  $("#nav").replaceChildren(...navs.map(([k,i,t])=>el("button",{class:tab===k?"sel":"",onclick:()=>go(k)},svgI(IC[i]),t)));
  const meNow=!!myMember()+"|"+!!myMember(true)+"|"+isTeam();if(meNow!==lastMe){lastMe=meNow;force=true}
@@ -889,6 +936,7 @@ render(true);
   setTimeout(purgeOld,20000);
   db.doc("live/now").onSnapshot(x=>{const d=x.exists?x.data():{};liveRaw=d.bhajanId||null;liveAt=d.at||0;liveTick(true)},()=>{});
   db.doc("program/today").onSnapshot(x=>{const d=x.exists?x.data():{};prog=[...(d.ids||[])];progDay=d.day||"";progStart=d.start||0;render()},()=>{});
+  db.doc("config/sched").onSnapshot(x=>{const d=x.exists?x.data():{},ds=a=>Array.isArray(a)?a.filter(y=>typeof y==="string"&&/^\d{4}-\d\d-\d\d$/.test(y)):[];SCH={days:Array.isArray(d.days)?d.days.filter(n=>Number.isInteger(n)&&n>=0&&n<7):[0,2],off:ds(d.off),extra:ds(d.extra)};render()},()=>{});
   db.doc("config/banner").onSnapshot(x=>{if(x.exists)setBanner(x.data().img)},()=>{});
   CATS.filter(c=>!c.f).forEach(c=>db.doc("config/deity_"+c.k).onSnapshot(x=>{const i=x.exists?x.data().img:"";if(i&&/^data:image\/jpeg;base64,/.test(i))dimg[c.k]=i;else delete dimg[c.k];render()},()=>{}));
   db.doc("config/logo").onSnapshot(x=>{if(x.exists)setLogo(x.data().img)},()=>{});}
