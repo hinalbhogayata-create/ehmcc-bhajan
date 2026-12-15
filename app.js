@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="74";
+const APPV="75";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -64,7 +64,7 @@ const findB=id=>byId(bhajans,id)||NIT.find(x=>x.id===id);
 const tag=b=>cat(b.cat).s+" #"+(b.no||"?");
 
 let uid="",admin=false;
-let db=null,members=[],bhajans=[],delM=[],delB=[],live=null,liveRaw=null,liveAt=0,prog=[],view={p:"home"},fs=22,loaded=0,lang="hi";try{lang=localStorage.getItem("ehmccLang")||"hi";if(!["hi","ro","en"].includes(lang))lang="hi"}catch(e){}
+let mLoaded=false,db=null,members=[],bhajans=[],delM=[],delB=[],live=null,liveRaw=null,liveAt=0,prog=[],view={p:"home"},fs=22,loaded=0,lang="hi";try{lang=localStorage.getItem("ehmccLang")||"hi";if(!["hi","ro","en"].includes(lang))lang="hi"}catch(e){}
 const trMem={};
 // keep the words exactly as the person pasted them: only drop characters that can never be real text (invisible marks, replacement / dotted-circle signs)
 const cleanT=t=>String(t||"").normalize("NFC").replace(/[\u200b\u2060\ufeff\ufffd\ufffc\u25cc\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/g,"");
@@ -876,8 +876,8 @@ const pages={
    isTeam()&&specialCard(),
    nityaCard(),
    (()=>{const dm=delM.filter(x=>owns(x));return dm.length?binBox(dm.map(x=>binRow(x.name,L("आपकी हटाई गई प्रोफ़ाइल · ","Your deleted profile · ")+delB.filter(b=>b.memberId===x.id).length+L(" भजन"," bhajans"),()=>restoreM(x))),L("हटाई गई प्रोफ़ाइल","Deleted profile")):null})(),
-   el("div",{class:"card mband"},el("div",{class:"hsec"},el("h3",null,L("भजन मंडली के सदस्य","Bhajan team members")+" ("+tm.length+")"),me&&isTeam()?el("button",{class:"hlink",onclick:()=>go("join")},L("+ किसी और का फ़ोल्डर","+ Folder for someone")):null),
-    tm.length?el("div",{class:"pgrid"},order(tm).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
+   el("div",{class:"card mband"},el("div",{class:"hsec"},el("h3",null,L("भजन मंडली के सदस्य","Bhajan team members")+(tm.length||mLoaded?" ("+tm.length+")":"")),me&&isTeam()?el("button",{class:"hlink",onclick:()=>go("join")},L("+ किसी और का फ़ोल्डर","+ Folder for someone")):null),
+    tm.length?el("div",{class:"pgrid"},order(tm).map(ptile)):!mLoaded&&!dbErr?el("p",{class:"note"},L("⏳ सदस्य लोड हो रहे हैं…","⏳ Loading members…")):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है। ऊपर 'अपनी प्रोफ़ाइल बनाएँ' दबाएँ।","No members yet. Press 'Create your profile' above.")),
     guests.length?[el("div",{class:"hsec",style:"margin-top:10px"},el("h3",{style:"color:var(--grn)"},L("अतिथि","Guests")+" ("+guests.length+")")),el("div",{class:"pgrid"},order(guests).map(ptile))]:null,
     !gm&&el("button",{class:"hlink",style:"color:var(--grn)",onclick:()=>go("guest")},L("+ अतिथि के रूप में जुड़ें","+ Join as a guest"))),
    el("div",{class:"usec"},el("div",{class:"unote"},L("🪔 उत्सव भजन — जब ये उत्सव आएँगे, तब सभी सदस्य यहाँ अपने भजन डालेंगे","🪔 Festival bhajans — when these festivals come, every member adds their bhajans here")),el("div",{class:"cats"},FESTS.map(festTile))),
@@ -890,7 +890,7 @@ const pages={
   const order=l=>[...l].sort((a,b)=>(owns(b)-owns(a))||(bhajans.filter(x=>x.memberId===b.id).length-bhajans.filter(x=>x.memberId===a.id).length));
   const tm=team();
   return [el("div",{class:"sec"},el("h2",null,svgI(IC.users),L("भजन मंडली के सदस्य","Bhajan team members")+" ("+tm.length+")")),
-   tm.length?el("div",{class:"pgrid"},order(tm).map(ptile)):el("p",{class:"note"},L("अभी कोई सदस्य नहीं है।","No members yet.")),
+   tm.length?el("div",{class:"pgrid"},order(tm).map(ptile)):el("p",{class:"note"},!mLoaded&&!dbErr?L("⏳ सदस्य लोड हो रहे हैं…","⏳ Loading members…"):L("अभी कोई सदस्य नहीं है।","No members yet.")),
    me&&isTeam()&&el("p",null,el("button",{class:"btn o sm",onclick:()=>go("join")},"किसी और का फ़ोल्डर बनाएँ")),
    el("div",{class:"sec"},el("h2",{style:"color:var(--grn)"},svgI(IC.user),L("अतिथि","Guests")+" ("+guests.length+")")),
    guests.length?el("div",{class:"pgrid"},order(guests).map(ptile)):el("p",{class:"note"},L("अभी कोई अतिथि नहीं है।","No guests yet.")),
@@ -1060,12 +1060,14 @@ render(true);
   firebase.initializeApp(cfg);const fdb=firebase.firestore();try{await fdb.enablePersistence({synchronizeTabs:true})}catch(e){}
   const au=firebase.auth();const u=await new Promise(ok=>{const off=au.onAuthStateChanged(x=>{if(x){off();ok(x)}});au.signInAnonymously().catch(()=>{off();ok(null)})});
   if(!u)throw{user:"ऐप जुड़ नहीं पाया (पहचान चालू नहीं)। आयोजक से संपर्क करें।"};uid=u.uid;
-  db=fdb;
+  db=fdb;startSubs();
   const has=async p=>{try{return (await fdb.doc(p).get()).exists}catch(e){return null}};
   const [t,a]=await Promise.all([has("teamKeys/"+uid),has("adminKeys/"+uid)]);admin=!!a;
   if(t||a){if(role!=="team")setRole("team")}else if(t===false&&role==="team"){setRole("");view={p:"gate"}}}catch(e){dbErr=e.user||"डेटा नहीं जुड़ पाया।"}
  loaded=1;
- if(db){const sub=(c,f)=>db.collection(c).onSnapshot(q=>{f(q.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.at||0)-(b.at||0)));render()},e=>{dbErr=L("डेटा नहीं खुल पाया (","Could not open data (")+(e&&e.code||"")+L(")। आयोजक से संपर्क करें।","). Please contact the organiser.");alertBox(dbErr)});
+ render(true);
+})();
+let subsOn=false;function startSubs(){if(subsOn||!db)return;subsOn=true;{const sub=(c,f)=>db.collection(c).onSnapshot(q=>{if(c==="members"&&(!q.metadata.fromCache||q.docs.length))mLoaded=true;f(q.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.at||0)-(b.at||0)));render()},e=>{dbErr=L("डेटा नहीं खुल पाया (","Could not open data (")+(e&&e.code||"")+L(")। आयोजक से संपर्क करें।","). Please contact the organiser.");alertBox(dbErr)});
   sub("members",v=>{v=v.filter(m=>!m.sample);members=v.filter(m=>!m.del);delM=v.filter(m=>m.del)});sub("bhajans",v=>{v=v.filter(b=>!b.sample).map(normB);bhajans=v.filter(b=>!b.del);delB=v.filter(b=>b.del)});
   setTimeout(purgeOld,20000);
   db.doc("live/now").onSnapshot(x=>{const d=x.exists?x.data():{};liveRaw=d.bhajanId||null;liveAt=d.at||0;liveTick(true)},()=>{});
@@ -1074,8 +1076,8 @@ render(true);
    SCH={days:Array.isArray(d.days)?d.days.filter(n=>Number.isInteger(n)&&n>=0&&n<7):[0,2],off:ds(d.off),extra:ds(d.extra),info:inf,def:ob(d.def)};render()},()=>{});
   db.doc("config/banner").onSnapshot(x=>{if(x.exists)setBanner(x.data().img)},()=>{});
   CATS.filter(c=>!c.f).forEach(c=>db.doc("config/deity_"+c.k).onSnapshot(x=>{const i=x.exists?x.data().img:"";if(i&&/^data:image\/jpeg;base64,/.test(i))dimg[c.k]=i;else delete dimg[c.k];render()},()=>{}));
-  db.doc("config/logo").onSnapshot(x=>{if(x.exists)setLogo(x.data().img)},()=>{});}
- render(true);
+  db.doc("config/logo").onSnapshot(x=>{if(x.exists)setLogo(x.data().img)},()=>{});}}
+(()=>{
  if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
   const regSW=()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})}).catch(()=>{});
   // register after the page has loaded, so saving the offline copy does not slow the first opening
