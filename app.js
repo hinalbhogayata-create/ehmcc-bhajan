@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="79";
+const APPV="80";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -286,7 +286,9 @@ function remindText(){const n=nextSess(),o=offSoon(),u=location.origin+location.
 async function sendRemind(){const t=remindText();try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==="AbortError")return}window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}
 function attBox(onPage){const me=myMember(),n=nextSess();if(!n)return el("div",{class:"attbox"},el("small",null,L("अभी कोई भजन का दिन तय नहीं है","No bhajan day set yet")));
  const p=presOn(n.s),here=!!(me&&p.includes(me)),i=sInfo(n.s),cols=["#e8c77a","#ffb3c1","#a0e7e5","#c3b1e1","#ffd6a5","#b5ead7"];
+ const offs=onPage?[]:offSoon().filter(x=>x.s<n.s);
  return el("div",{class:"attbox",onclick:onPage?null:()=>go("attend")},
+  offs.map(x=>el("div",{class:"aboff"},el("span",null,"🚫 ",el("b",null,relS(x.s)+" · "+fmtS(x.s).replace(/^[^,]*,\s*/,"")),L(" — भजन नहीं है"," — no bhajan")),el("i",null,L("रद्द","Cancelled")))),
   el("div",{class:"abtop"},el("div",{style:"flex:1;min-width:0"},el("small",null,L("आगामी भजन","Next bhajan")),el("b",null,relS(n.s)+" · "+fmtS(n.s).replace(/^[^,]*,\s*/,"")),
     i.alt&&el("div",{class:"abalt"},L("🔄 भजन की जगह: ","🔄 Instead of bhajan: ")+i.alt),[i.t,i.time,i.place].filter(Boolean).length?el("small",{class:"abln"},[i.t,i.time,i.place].filter(Boolean).join(" · ")):null),
    el("div",{class:"abnum"},el("b",null,String(p.length)),el("small",null,L("आ रहे हैं","coming")))),
@@ -968,7 +970,7 @@ const pages={
     :el("button",{class:"btn big1",style:"background:#4f6b2a;border-color:#4f6b2a;color:#fff",onclick:()=>go("guest")},L("+ अपना भजन जोड़ें (अतिथि)","+ Add your bhajan (guest)")),
    pill("today",svgI(IC.music),L("आज के भजन — ","Today's bhajans — ")+tp.length,tSing.length?tSing.map(m=>m.name).join(", "):L("आज क्या गाएँगे? यहाँ दबाकर चुनें","What will you sing today? Tap to choose"),()=>go("prog")),
    todayList(tp),
-   isTeam()&&offSoon().map(x=>el("div",{class:"offbox",onclick:()=>go("attend")},el("small",null,"🚫 ",L("इस दिन भजन नहीं है","No bhajan on this day")),el("b",null,relS(x.s)+" · "+fmtS(x.s).replace(/^[^,]*,\s*/,"")),el("div",{class:"offtag"},L("रद्द","Cancelled")))),
+   
    isTeam()&&attBox(),
    isTeam()&&specialCard(),
    nityaCard(),
