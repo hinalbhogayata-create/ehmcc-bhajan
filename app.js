@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="76";
+const APPV="78";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -607,6 +607,33 @@ async function wsFind(hin,raw,q){const G=(String(raw).match(/[઀-૿]/g)||[]).l
     if(fbOk(h,q)&&(!best||h>best.h))best={h,title:cleanTitle(normT(await toHindi(String(it.title).split("/").pop().replace(/\s*\(.*?\)\s*$/,""))),part),text:part,src:L("विकिस्रोत (Wikisource) — ","Wikisource — ")+it.title}}catch(e){}}
   if(best)break}
  return best}
+// ---- word check: highlight doubtful words; show the original next to the photo's reading ----
+const wKey=w=>String(w||"").normalize("NFC").replace(/[^\p{L}\p{M}]/gu,"").replace(/़/g,"").replace(/ँ/g,"ं");
+let VOC={},HWP=null;const loadHW=()=>HWP||(HWP=new Promise((ok,no)=>{if(window.HIWORDS)return ok();const x=document.createElement("script");x.src="hindi-words.js?v="+APPV;x.onload=ok;x.onerror=()=>{HWP=null;no()};document.head.append(x)}));
+async function vocab(guj){const key=guj?"g":"h";if(VOC[key])return VOC[key];const m=new Map(),add=(t,n)=>{for(const w of String(t||"").split(/\s+/)){const k=wKey(w);if(k.length<2)continue;const e=m.get(k);if(e)e.n+=n;else m.set(k,{w:w.replace(/[^\p{L}\p{M}]/gu,""),n})}};
+ if(!guj){try{await loadHW();window.HIWORDS.split(" ").forEach((w,i)=>add(w,Math.max(1,20000-i)))}catch(e){}}
+ bhajans.forEach(b=>{if(!bImgs(b).length)add(b.text,3)});try{(await loadSt()).forEach(x=>add(x.x,1))}catch(e){}
+ return VOC[key]={m}}
+// letters the photo reader often mixes up (न/त, ब/व, म/भ …)
+const WCF=[["न","त"],["ब","व"],["म","भ"],["घ","ध"],["प","ष"],["प","य"],["य","थ"],["द","ढ"],["ड","ढ"],["ल","ज"],["र","ट"],["क","फ"],["ग","रा"],["ख","रव"],["ठ","ढ"],["स","रा"],["श","रा"]];
+function wSugg(V,k){const out=new Set();for(const [a,b] of WCF)for(const [x,y] of [[a,b],[b,a]]){let i=k.indexOf(x);while(i>=0){const c=k.slice(0,i)+y+k.slice(i+x.length);if(V.m.has(c))out.add(c);i=k.indexOf(x,i+1)}}
+ return [...out].sort((a,b)=>V.m.get(b).n-V.m.get(a).n).slice(0,3).map(c=>V.m.get(c).w)}
+async function wordCheck(ta,photoTxt,guj,ti){const box=el("div",{class:"wchk"}),done=new Set();
+ const draw=async()=>{const toks=ta.value.split(/(\s+)/),V=await vocab(guj);let n=0;const parts=[];
+  // compare with the photo's reading (when the text came from the app / online)
+  let alt=null;if(photoTxt){const O=toks.map((t,i)=>i%2?null:wKey(t)),P=String(photoTxt).split(/\s+/).filter(w=>wKey(w).length),PK=P.map(wKey),oi=O.map((k,i)=>k?i:-1).filter(i=>i>=0);
+   const a=oi.length,b=PK.length;if(a*b<=400000){const dp=Array.from({length:a+1},()=>new Uint16Array(b+1));for(let i=a-1;i>=0;i--)for(let j=b-1;j>=0;j--)dp[i][j]=O[oi[i]]===PK[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+    alt={};let i=0,j=0,gi=[],gj=[];const flush=()=>{if(gi.length&&gj.length&&gi.length<=4&&gj.length<=4){const ph=gj.map(x=>P[x]).join(" ");if(wKey(ph)!==gi.map(x=>O[oi[x]]).join("")){const g=gi.map(x=>oi[x]);g.forEach((x,q)=>alt[x]=q?"":{ph,g})}}gi=[];gj=[]};
+    while(i<a&&j<b){if(O[oi[i]]===PK[j]){flush();i++;j++}else if(dp[i+1][j]>=dp[i][j+1])gi.push(i++);else gj.push(j++)}flush()}}
+  toks.forEach((t,i)=>{if(i%2){parts.push(t.includes("\n")?t.replace(/[^\n]/g,""):" ");return}const k=wKey(t);if(done.has(i)){parts.push(el("span",{class:"dw ok"},t));return}
+   if(alt&&alt[i]===""){parts.push(el("span",{class:"dw orig"},t));return}
+   if(alt&&alt[i]){n++;const {ph,g}=alt[i],ow=g.map(x=>toks[x]).join(" "),b=el("button",{class:"dw orig",type:"button"},t,el("small",null,L("आपका: ","yours: ")+ph));b.onclick=()=>pickW(i,[ow,ph],b,true,g);parts.push(b);return}
+   if(!alt&&k.length>=3&&!V.m.has(k)){const sg=wSugg(V,k).filter(w=>wKey(w)!==k);if(sg.length){n++;const b=el("button",{class:"dw doubt",type:"button"},t,el("small",null,"? "+sg[0]));b.onclick=()=>pickW(i,[...sg,t],b,false);parts.push(b);return}}
+   parts.push(t)});
+  const pickW=(i,opts,b,isAlt,g)=>{const row=el("span",{class:"dwopt"},opts.filter((x,q)=>opts.indexOf(x)===q).map((o,q)=>el("button",{type:"button",class:"btn sm"+(q===opts.length-1&&!isAlt?" o":""),onclick:()=>{const tk=ta.value.split(/(\s+)/),old=wKey(tk[i]),nw=o.replace(/[^\p{L}\p{M}\s]/gu,"");if(ti&&old&&nw&&!g){ti.value=ti.value.split(/(\s+)/).map(w=>wKey(w)===old?w.replace(/[\p{L}\p{M}]+/u,nw):w).join("")}if(g){g.forEach((x,q)=>{tk[x]=q?"":o;if(q&&tk[x-1])tk[x-1]=tk[x-1].includes("\n")?tk[x-1]:""})}else tk[i]=o;ta.value=tk.join("");done.add(i);draw()}},o)));b.replaceWith(row)};
+  box.replaceChildren(el("div",{class:"wleg"},n?(photoTxt?L("🟩 बड़ा शब्द = ओरिजिनल (मिला हुआ भजन) · नीचे छोटे में 'आपका' = आपकी फ़ोटो / आपके टेक्स्ट में क्या लिखा है। शब्द दबाकर चुनें कौन-सा रखना है।","🟩 Big word = original (found bhajan) · small 'yours' = what your photo / text shows. Tap a word to choose."):L("🟨 पीले शब्द शायद गलत पढ़े गए हैं — शब्द दबाएँ और सही शब्द चुनें।","🟨 Yellow words may be misread — tap to pick the right word.")):L("✓ कोई शक वाला शब्द नहीं मिला।","✓ No doubtful words found.")),
+   n?el("b",{class:"wcnt"},n+L(" शब्द देखने हैं"," words to check")):"",el("div",{class:"wtxt"},parts))};
+ ta.addEventListener("change",()=>{done.clear();draw()});await draw();return box}
 function stNote(ta,ti){const box=el("div",{class:"stfx",hidden:""});let done=false;
  box.run=async()=>{if(done||!ta.value.trim())return;done=true;try{const orig=ta.value,ot=ti.value,r=await stFix(orig);if(!r.n||ta.value!==orig)return;ta.value=r.text;
   const nt=r.title.replace(/\s*\(.*?\)|\s*[१-९]$/g,"").trim(),tk=stLoose(nt),tol=Math.ceil(tk.length*0.4);if(ot.trim()!==nt&&stLev(stLoose(ot),tk,tol)<=tol)ti.value=nt;else if(ot.trim()===cleanTitle("",orig))ti.value=cleanTitle("",r.text);
@@ -635,32 +662,39 @@ function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
    if(pdf){say("PDF पढ़ रहे हैं…");raw=await pdfText(pdf).catch(()=>"");if(raw.replace(/\s/g,"").length<20){shown=await pdfImages(pdf);raw=await ocr(shown,say)}}
    else if(images)raw=await ocr(images,say);
    say("हिंदी में बदल रहे हैं…");
+   gujSrc=(String(raw).match(/[઀-૿]/g)||[]).length>(String(raw).match(/[ऀ-ॿ]/g)||[]).length;gujPhoto=!!images&&(String(raw).match(/[઀-૿]/g)||[]).length>(String(raw).match(/[ऀ-ॿ]/g)||[]).length;
    const hin=await toHindi(raw),list=splitBhajans(hin);
+   if(text&&list.length===1){let hit=null;try{hit=await findBhajan(hin,raw,say)}catch(e){}if(hit){status.replaceChildren();review(list,null,hit,hin);return busy(false)}}
    if(images&&!pdf){let hit=null;try{hit=await findBhajan(hin,raw,say)}catch(e){}if(!list.length&&!hit){status.replaceChildren();review([{title:"भजन",text:""}],shown,null,hin);return busy(false)}status.replaceChildren();review(list.length?list:[{title:hit.title,text:hit.text}],shown,hit,hin);return busy(false)}
    if(!list.length)throw{user:"इसमें भजन के बोल नहीं मिले। साफ़ फ़ोटो लें या बोल पेस्ट करें।"};
    status.replaceChildren();review(list,shown)
   }catch(e){status.replaceChildren(el("p",{class:"note"},e.user||"नहीं हो पाया। फिर कोशिश करें, या साफ़ फ़ोटो लें।"))}
   busy(false)}
+ let gujPhoto=false,gujSrc=false;
  function review(list,shown,hit,raw){const photo=!!(shown&&shown.length);let mode="text";
-  const tl=photo&&hit?[{title:hit.title,text:hit.text}]:list;
-  const forms=tl.map(x=>{const f={t:el("input",{type:"text",value:String(x.title||"भजन")}),b:el("textarea",{rows:"10"},String(x.text)),k:fixed||isU(ck)?ck:detectCat(x.title,x.text)};f.n=stNote(f.b,f.t);f.p=fixed?"":el("div",{class:"card",style:"padding:10px;margin:8px 0;border:2px solid var(--gold)"},el("b",null,L("यह भजन इस फ़ोल्डर में जाएगा (अपने आप चुना):","This bhajan will go in this folder (chosen automatically):")),el("small",{style:"display:block;color:var(--mut)"},L("गलत हो तो सही फ़ोल्डर पर दबाएँ","If wrong, tap the right folder")),(()=>{const w=catPicker(f.k,v=>f.k=v,member);w.style.flexWrap="wrap";return w})());return f});
+  const tl=hit?[{title:hit.title,text:hit.text}]:list;
+  const forms=tl.map(x=>{const f={t:el("input",{type:"text",value:String(x.title||"भजन")}),b:el("textarea",{rows:"10"},String(x.text)),k:fixed||isU(ck)?ck:detectCat(x.title,x.text)};f.n=stNote(f.b,f.t);f.c=el("div");f.p=fixed?"":el("div",{class:"card",style:"padding:10px;margin:8px 0;border:2px solid var(--gold)"},el("b",null,L("यह भजन इस फ़ोल्डर में जाएगा (अपने आप चुना):","This bhajan will go in this folder (chosen automatically):")),el("small",{style:"display:block;color:var(--mut)"},L("गलत हो तो सही फ़ोल्डर पर दबाएँ","If wrong, tap the right folder")),(()=>{const w=catPicker(f.k,v=>f.k=v,member);w.style.flexWrap="wrap";return w})());return f});
   const done=()=>fixed?(ck==="guest"?go("guest"):go("fest",{cat:ck})):go("folder",{id:member.id});
   const nextN=k=>{const used=(review.used=review.used||{});const no=Math.max(nextNo(k),(used[k]||0)+1);used[k]=no;return no};
   const s=el("button",{class:"btn",onclick:async()=>{s.disabled=true;try{
     if(photo&&mode==="photo"){const f=forms[0]||{k:ck},imgs=await photoData(shown);await save("bhajans",uidNew(),{memberId:member.id,cat:f.k,no:nextN(f.k),title:(pt.value.trim()||(f.t&&f.t.value.trim())||"भजन"),text:String(raw||"").slice(0,20000),imgs,at:Date.now()});return done()}
     while(forms.length){const f=forms[0];if(f.b.value.trim()){await save("bhajans",uidNew(),{memberId:member.id,cat:f.k,no:nextN(f.k),title:f.t.value.trim()||"भजन",text:f.b.value.trim(),at:Date.now()})}forms.shift()}done()}catch(e){s.disabled=false;alertBox(e&&e.user||"सेव नहीं हुआ। फिर दबाएँ।")}}},"फ़ोल्डर में सेव करें");
   const rst=el("button",{class:"btn o rst",onclick:()=>box.querySelector(".btn.rst").click()},L("↺ रीसेट — यह भजन हटाकर फिर से शुरू करें","↺ Reset — discard and start again"));
-  if(!photo){out.replaceChildren(el("p",{class:"note"},"एक बार जाँच लें, गलती हो तो यहीं सुधारें। सेव होते ही भजन को अपने आप नंबर मिल जाएगा।"),...forms.flatMap(f=>[f.p,f.t,f.b,f.n]),s,rst);forms.forEach(f=>f.n.run());return}
+  const chk=()=>forms.forEach(f=>wordCheck(f.b,hit?raw:null,gujSrc,f.t).then(x=>f.c.replaceChildren(x),()=>{}));
+  const edt=f=>{f.b.classList.add("wta");const t=el("button",{type:"button",class:"hlink",onclick:()=>{f.b.classList.toggle("open")}},L("✎ पूरा टेक्स्ट खुद लिखकर सुधारें","✎ Edit the whole text yourself"));return [f.c,t,f.b]};
+  const banner=hit?el("div",{class:"card hitbox"},el("b",null,"✓ ",L("यह भजन मिल गया","Found this bhajan")),el("div",{class:"uc"},hit.title),el("small",null,L("स्रोत: ","Source: ")+hit.src),
+     el("button",{class:"hlink",onclick:()=>review(list,shown,null,raw)},L("यह गलत भजन है? अपना / फ़ोटो से पढ़ा टेक्स्ट लें","Wrong bhajan? Use your own / photo text"))):null;
+  if(!photo){out.replaceChildren(banner,el("p",{class:"note"},"एक बार जाँच लें, गलती हो तो यहीं सुधारें। सेव होते ही भजन को अपने आप नंबर मिल जाएगा।"),...forms.flatMap(f=>[f.p,f.t,...edt(f),f.n]),s,rst);forms.forEach(f=>f.n.run());chk();return}
   const pt=el("input",{type:"text",value:String(tl[0]&&tl[0].title||"भजन")});
-  const tPane=el("div",null,...forms.flatMap(f=>[f.p,el("label",null,L("भजन का नाम","Bhajan title")),f.t,f.b,f.n]));
+  const tPane=el("div",null,...forms.flatMap(f=>[f.p,el("label",null,L("भजन का नाम","Bhajan title")),f.t,...edt(f),f.n]));
   const pPane=el("div",{hidden:""},el("label",null,L("भजन का नाम","Bhajan title")),pt,forms[0]&&forms[0].p?el("p",{class:"note",style:"margin:6px 0"},L("फ़ोल्डर ऊपर 'टेक्स्ट' वाले हिस्से जैसा ही रहेगा।","The folder is the same as in the 'Text' part.")):null,el("div",{class:"bphoto"},shown.map(x=>el("img",{src:URL.createObjectURL(x),alt:""}))));
   const cT=el("button",{class:"pch sel",onclick:()=>pickM("text")},el("b",null,"📝 ",L("टेक्स्ट रखें","Keep the text")),el("small",null,hit?L("✓ मिला: ","✓ Found: ")+hit.src:L("फ़ोटो से पढ़ा गया","Read from the photo")));
   const cP=el("button",{class:"pch",onclick:()=>pickM("photo")},el("b",null,"📷 ",L("फ़ोटो रखें","Keep the photo")),el("small",null,L("जैसी खींची है, वैसी ही","Exactly as taken")));
   const pickM=m=>{mode=m;cT.classList.toggle("sel",m==="text");cP.classList.toggle("sel",m==="photo");tPane.hidden=m!=="text";pPane.hidden=m!=="photo";s.textContent=m==="photo"?L("✓ फ़ोटो सेव करें","✓ Save the photo"):L("✓ टेक्स्ट सेव करें","✓ Save the text")};
-  const head=hit?el("div",{class:"card hitbox"},el("b",null,"✓ ",L("यह भजन मिल गया","Found this bhajan")),el("div",{class:"uc"},hit.title),el("small",null,L("स्रोत: ","Source: ")+hit.src),
-     el("button",{class:"hlink",onclick:()=>review(list,shown,null,raw)},L("यह गलत भजन है? फ़ोटो से पढ़ा टेक्स्ट लें","Wrong bhajan? Use the text read from the photo")))
+  const guj=gujPhoto&&!hit?el("p",{class:"note warn"},L("⚠ फ़ोटो गुजराती में है — LIVE में बाकी लोग फ़ोटो को हिंदी में नहीं पढ़ पाएँगे। टेक्स्ट रखें तो हर कोई हिंदी / ગુજરાતી / English में पढ़ सकेगा।","⚠ The photo is in Gujarati — others cannot read a photo in Hindi. Keep the text so everyone can read it in Hindi / Gujarati / English.")):null;
+  const head=hit?banner
     :el("p",{class:"note"},L("ऐप में या इंटरनेट पर यह भजन नहीं मिला — नीचे फ़ोटो से पढ़ा टेक्स्ट है। टेक्स्ट ठीक न लगे तो 'फ़ोटो रखें' चुनें।","This bhajan was not found in the app or online — below is the text read from the photo. If it doesn't look right, choose 'Keep the photo'."));
-  out.replaceChildren(head,el("p",{class:"note",style:"margin:8px 0 4px"},L("क्या सेव करें? — टेक्स्ट या फ़ोटो, दोनों में से एक चुनें:","What to save? — choose the text or the photo:")),el("div",{class:"pchoice"},cT,cP),tPane,pPane,s,rst);pickM("text");forms.forEach(f=>f.n.run());setTimeout(()=>out.scrollIntoView({behavior:"smooth",block:"start"}),80)}
+  out.replaceChildren(head,el("p",{class:"note",style:"margin:8px 0 4px"},L("क्या सेव करें? — टेक्स्ट या फ़ोटो, दोनों में से एक चुनें:","What to save? — choose the text or the photo:")),el("div",{class:"pchoice"},cT,cP),guj,tPane,pPane,s,rst);pickM("text");forms.forEach(f=>f.n.run());chk();setTimeout(()=>out.scrollIntoView({behavior:"smooth",block:"start"}),80)}
  const cropB=async f=>{const c=await cropper(f,{max:2200,title:L("सिर्फ़ भजन वाला हिस्सा चुनें","Keep only the bhajan part")});if(c)run(async()=>({images:[await toBlob(c)]}))};
  cam.onchange=()=>{const f=cam.files[0];cam.value="";if(f)cropB(f)};
  pick.onchange=()=>{const f=pick.files[0];pick.value="";if(!f)return;if(f.type==="application/pdf")run(async()=>({pdf:f}));else cropB(f)};
@@ -669,7 +703,13 @@ function addPanel(member,startCat,fixed){const ro=roNote();if(ro)return ro;
   el("button",{class:"btn o",onclick:()=>{const t=ta.value.trim();if(!t)return alertBox("पहले बोल लिखें।");review([{title:t.split("\n")[0].slice(0,50),text:t}])}},"जैसा है वैसा रखें"));
  box.append(el("h3",{style:"margin-top:0"},fixed?cat(ck).n+L(" में मेरा भजन जोड़ें"," – add my bhajan"):"नया भजन जोड़ें"),fixed?el("div",{class:"row",style:"margin:6px 0"},avatar(member),el("small",null,member.name+L(" के नाम और फ़ोटो के साथ अपने आप जुड़ेगा"," – added automatically with your name and photo"))):el("p",{class:"sample",style:"margin:4px 0 8px"},L("भजन के शब्द पढ़कर फ़ोल्डर (कृष्ण, राम, हनुमान, शिव, माता…) अपने आप चुना जाएगा।","The folder (Krishna, Ram, Hanuman, Shiv, Mata…) is chosen automatically from the words.")),
   el("p",{class:"note",style:"margin:6px 0"},"भजन गुजराती, पंजाबी, बंगाली या इंग्लिश अक्षरों में हो — 'हिंदी में बदलें' दबाते ही देवनागरी में बदल जाएगा। फ़ोटो / PDF के अक्षर भी अपने आप पढ़े जाएँगे। पढ़ते समय हर कोई हिंदी, ગુજરાતી या English (ABC) चुन सकता है।"),
-  el("div",null,btns[0],btns[1]),(()=>{const q=el("input",{type:"text",class:"bq",placeholder:L("भजन का नाम लिखें, जैसे: मंगल मूरति मारुति नंदन","Type the bhajan name"),enterkeyhint:"search"});
+  el("div",null,btns[0],btns[1]),
+  el("details",{class:"card lensg"},el("summary",null,"💡 ",L("फ़ोटो से सबसे सही टेक्स्ट कैसे लें? (Google Lens)","Most accurate text from a photo? (Google Lens)")),
+   el("ol",null,[L("फ़ोन में Google Lens खोलें (Android: कैमरा या Google ऐप में 🔍 Lens · iPhone: Google ऐप में कैमरा वाला बटन)।","Open Google Lens (Android: camera or Google app · iPhone: camera button in the Google app)."),
+    L("भजन की किताब पर कैमरा रखें → नीचे 'Text / टेक्स्ट' चुनें → 'Select all / सब चुनें' → 'Copy / कॉपी'।","Point at the bhajan → choose 'Text' → 'Select all' → 'Copy'."),
+    L("यहाँ नीचे बड़े बॉक्स में पेस्ट करें → 'हिंदी में बदलें' दबाएँ। गुजराती अपने-आप हिंदी अक्षरों में बदल जाएगी।","Paste in the big box below → press 'Convert to Hindi'. Gujarati changes to Hindi letters by itself."),
+    L("ऐप भजन को अपनी किताब और इंटरनेट में ढूँढेगा, और शक वाले शब्द पीले रंग में दिखाएगा — दबाकर सही शब्द चुनें।","The app looks for the bhajan in its book and online, and shows doubtful words in yellow — tap to pick the right word.")].map(x=>el("li",null,x)))),
+  (()=>{const q=el("input",{type:"text",class:"bq",placeholder:L("भजन का नाम लिखें, जैसे: मंगल मूरति मारुति नंदन","Type the bhajan name"),enterkeyhint:"search"});
    const go2=()=>{const v=q.value.trim();if(!v)return alertBox(L("पहले भजन का नाम लिखें।","Type the bhajan name first."));window.open("https://www.google.com/search?q="+encodeURIComponent(v+" भजन lyrics हिंदी"),"_blank","noopener")};q.onkeydown=e=>{if(e.key==="Enter")go2()};
    const paste=el("button",{class:"btn o",onclick:async()=>{try{const t=await navigator.clipboard.readText();if(!t.trim())throw 0;ta.value=t;ta.focus();alertBox(L("भजन चिपका दिया ✓ अब नीचे 'हिंदी में बदलें' दबाएँ।","Pasted ✓ Now press 'Convert to Hindi' below."))}catch(e){ta.focus();alertBox(L("नीचे बड़े बॉक्स को देर तक दबाएँ और 'Paste / चिपकाएँ' चुनें।","Long-press the big box below and choose 'Paste'."))}}},L("कॉपी किया भजन यहाँ चिपकाएँ","Paste the copied bhajan here"));
    return el("details",{class:"card netq",style:"background:var(--soft);padding:10px;margin:8px 0"},el("summary",null,svgI(IC.srch),el("span",null,el("b",null,L("इंटरनेट से भजन खोजना है?","Find a bhajan on the internet?")),el("small",null,L("इंटरनेट से भजन खोजकर जोड़ना या गाना हो तो यहाँ दबाएँ","Tap here to search the internet and add a bhajan")))),
