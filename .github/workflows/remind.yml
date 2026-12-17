@@ -8,6 +8,8 @@ on:
       force:
         description: "अभी भेजें (समय की जाँच छोड़ें)"
         default: "0"
+permissions:
+  contents: read
 jobs:
   remind:
     runs-on: ubuntu-latest
