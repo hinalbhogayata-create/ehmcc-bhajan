@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="82";
+const APPV="83";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -64,7 +64,7 @@ const findB=id=>byId(bhajans,id)||NIT.find(x=>x.id===id);
 const tag=b=>cat(b.cat).s+" #"+(b.no||"?");
 
 let uid="",admin=false;
-let mLoaded=false,db=null,members=[],bhajans=[],delM=[],delB=[],live=null,liveRaw=null,liveAt=0,prog=[],view={p:"home"},fs=22,loaded=0,lang="hi";try{lang=localStorage.getItem("ehmccLang")||"hi";if(!["hi","ro","en"].includes(lang))lang="hi"}catch(e){}
+let mLoaded=false,db=null,members=[],bhajans=[],delM=[],delB=[],live=null,liveRaw=null,liveAt=0,prog=[],view={p:"home"},fs=22,loaded=0,lang="hi";try{lang=localStorage.getItem("ehmccLang")||"hi";if(!["hi","gu","ro","te","ta","kn","ml","bn","pa","or"].includes(lang))lang="hi"}catch(e){}
 const trMem={};
 // keep the words exactly as the person pasted them: only drop characters that can never be real text (invisible marks, replacement / dotted-circle signs)
 const cleanT=t=>String(t||"").normalize("NFC").replace(/[\u200b\u2060\ufeff\ufffd\ufffc\u25cc\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/g,"");
@@ -133,22 +133,22 @@ function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"
  const body=el("div",{class:"rbody"}),pos=el("b",{style:"color:var(--mut);font-size:15px"});
  const apply=()=>ov.style.setProperty("--rfs",Math.round(base*rz)+"px");
  const zoom=f=>{rz=Math.max(.5,Math.min(2.5,rz*f));try{localStorage.setItem("ehmccRz",rz)}catch(e){}apply()};
- const show=(t,x,k,ro,pl)=>{base=fitSize(t,x);apply();const n=el("div",{class:"lyr"+(ro?" "+(ro===true?"ro":ro):"")});paintLyr(n,x,k,pl,t);body.replaceChildren(lch,el("div",{class:"ttl"},t),n);ov.scrollTo(0,0)};
+ const show=(t,x,k,ro,pl)=>{base=fitSize(t,x);apply();const n=el("div",{class:"lyr"+(ro?" "+(ro===true?"ro":ro):"")});paintLyr(n,x,k,pl,t);body.replaceChildren(el("div",{class:"ttl"},t),n);ov.scrollTo(0,0)};
  {let d0=0,z0=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);ov.addEventListener("touchstart",e=>{if(e.touches.length===2){d0=dist(e.touches);z0=rz}},{passive:true});ov.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();rz=Math.max(.5,Math.min(2.5,z0*dist(e.touches)/d0));apply()}},{passive:false});ov.addEventListener("touchend",e=>{if(d0&&e.touches.length<2){d0=0;try{localStorage.setItem("ehmccRz",rz)}catch(x){}}},{passive:true});ov.addEventListener("gesturestart",e=>e.preventDefault())}
  const open=i=>{const b=findB(list[i]);if(!b)return;idx=i;pos.textContent=(i+1)+" / "+list.length;applyLang();lv();prev.disabled=i<=0;next.disabled=i>=list.length-1};
  const prev=el("button",{class:"btn o",onclick:()=>open(idx-1)},L("← पिछला","← Previous")),next=el("button",{class:"btn",onclick:()=>open(idx+1)},L("अगला भजन →","Next bhajan →"));
  const lbtn=el("button",{class:"btn sm lvb",hidden:""});const curId=()=>list?list[idx]:more;
  const lv=()=>{const id=curId();if(!isTeam()||!id){lbtn.hidden=true;return}lbtn.hidden=false;const on=live===id;lbtn.classList.toggle("on",on);lbtn.replaceChildren(el("span",{class:"rdot"}),on?L("LIVE चल रहा · बंद करें","LIVE · stop"):L("LIVE करें","Go LIVE"));
   lbtn.onclick=async()=>{lbtn.disabled=true;mySet=on?"":id;await setLive(on?"":id);lbtn.disabled=false;lv()}};ov._lv=lv;
- let rl="hi";try{rl=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!["hi","gu","ro"].includes(rl))rl="hi";
- const lch=el("div",{class:"lch",role:"group","aria-label":L("भाषा","Language")});
- const drawL=()=>lch.replaceChildren(...[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","English"]].map(([k,t])=>el("button",{class:rl===k?"sel":"",onclick:()=>{rl=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}drawL();applyLang()}},t)));
+ let rl="hi";try{rl=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!LCODES.includes(rl))rl="hi";
+ const lch=el("span");
+ const drawL=()=>lch.replaceChildren(langPick(()=>rl,k=>{rl=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}applyLang()}));
  async function applyLang(){const b=findB(curId());if(!b)return;lch.hidden=!!bImgs(b).length;if(bImgs(b).length){body.replaceChildren(el("div",{class:"ttl"},b.title),photoLyr(b));ov.scrollTo(0,0);return}const k=cat(b.cat).c,pl=!!b.nitya;if(rl==="hi"&&!needsConv(b)){show(b.title,b.text,k,false,pl);return}
   body.replaceChildren(el("p",{class:"note"},L("भाषा बदल रहे हैं…","Changing language…")));const want=rl,id=b.id;
   try{const r=await translated(b,want);if(want!==rl||curId()!==id)return;show(r.title,r.text,k,want,pl)}catch(e){if(want!==rl)return;show(b.title,b.text,k,false,pl);body.prepend(el("p",{class:"note"},e.user||L("भाषा नहीं बदल सकी — इंटरनेट देखें।","Could not change language — check internet.")))}}
  let popped=false;const close=()=>{if(!ov.isConnected)return;ov.remove();awake(view.p==="bhajan");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!popped){try{history.back()}catch(e){}}};
  ov._close=()=>{popped=true;close()};
- ov.append(el("div",{class:"rbar"},el("button",{class:"rback",onclick:close,"aria-label":L("वापस","Back")},"‹ "+L("वापस","Back")),el("span",{style:"flex:1"}),lbtn),
+ ov.append(el("div",{class:"rbar"},el("button",{class:"rback",onclick:close,"aria-label":L("वापस","Back")},"‹ "+L("वापस","Back")),el("span",{style:"flex:1"}),lch,tpBtn(),lbtn),
   pinch0(body),list&&list.length>1?el("div",{class:"rnav"},prev,pos,next):"");
  document.querySelectorAll(".reader").forEach(r=>r.remove());document.body.append(ov);ov.tabIndex=-1;ov.focus();ov.onkeydown=e=>{if(e.key==="Escape")close();if(list&&e.key==="ArrowRight"&&idx<list.length-1)open(idx+1);if(list&&e.key==="ArrowLeft"&&idx>0)open(idx-1)};
  try{history.pushState({v:view,rd:1},"")}catch(e){}
@@ -741,7 +741,55 @@ function delCard(m){if(!m||!canManage(m))return null;const n=bhajans.filter(b=>b
   confirmBtn("हाँ, पूरी प्रोफ़ाइल हटाएँ",()=>delProfile(m)))}
 function confirmBtn(label,fn){let armed=false;const b=el("button",{class:"btn o sm",onclick:async()=>{if(!armed){armed=true;b.textContent="पक्का? दोबारा दबाएँ";return}b.disabled=true;try{await fn()}catch(e){alertBox("हटाने की अनुमति नहीं है।")}}},label);return b}
 
-const LANGS=[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","English (ABC)"]],SUBL=[];
+const LANGS=[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","English (ABC)"],["te","తెలుగు"],["ta","தமிழ்"],["kn","ಕನ್ನಡ"],["ml","മലയാളം"],["bn","বাংলা"],["pa","ਪੰਜਾਬੀ"],["or","ଓଡ଼ିଆ"]],SUBL=[];
+const LCODES=LANGS.map(x=>x[0]);
+// Devanagari → other Indian scripts (same words, other letters); works without internet
+const INDIC={bn:[0x80,/\p{sc=Beng}/u],pa:[0x100,/\p{sc=Guru}/u],or:[0x200,/\p{sc=Orya}/u],ta:[0x280,/\p{sc=Taml}/u],te:[0x300,/\p{sc=Telu}/u],kn:[0x380,/\p{sc=Knda}/u],ml:[0x400,/\p{sc=Mlym}/u]};
+function toScript(t,l){const [off,re]=INDIC[l];let x=String(t||"").normalize("NFC").replace(/ॅ/g,"े").replace(/ॉ/g,"ो").replace(/ऑ/g,"ओ").replace(/ऍ/g,"ए");
+ if(l==="ta")x=x.replace(/़/g,"").replace(/[खगघ]/g,"क").replace(/छ/g,"च").replace(/झ/g,"ज").replace(/[ठडढ]/g,"ट").replace(/[थदध]/g,"त").replace(/[फबभ]/g,"प").replace(/ऋ/g,"रु").replace(/ृ/g,"्रु").replace(/[ंँ]/g,"म्").replace(/ः/g,"");
+ if(l==="pa")x=x.replace(/ष/g,"श").replace(/ऋ/g,"रि").replace(/ृ/g,"्रि");
+ if(l==="bn")x=x.replace(/व/g,"ब");
+ if(l==="te"||l==="ml")x=x.replace(/़/g,"");
+ let o="";for(const ch of x){const c=ch.codePointAt(0);if(c<0x0900||c>0x097F||c===0x0964||c===0x0965||c===0x0950){o+=ch;continue}const y=String.fromCodePoint(c+off);o+=re.test(y)?y:(ch==="़"?"":ch)}if(l==="pa")o=o.replace(/([\u0A15-\u0A39\u0A3C\u0A3F\u0A41\u0A42])\u0A02/g,"$1\u0A70");return o}
+// round language button: tap → list of languages
+function langPick(cur,onPick){const w=el("span",{class:"rdw"}),b=el("button",{class:"rdbtn",type:"button","aria-label":L("भाषा बदलें","Change language"),title:L("भाषा बदलें","Change language")},el("span",{class:"rdg"},"अ",el("small",null,"A")));
+ const out=e=>{if(!w.contains(e.target))close()};const close=()=>{const m=w.querySelector(".rdmenu");if(m)m.remove();document.removeEventListener("click",out,true)};
+ b.onclick=e=>{e.stopPropagation();if(w.querySelector(".rdmenu"))return close();const c=cur();
+  w.append(el("div",{class:"rdmenu",role:"menu"},el("div",{class:"rdh"},L("भजन इस भाषा में पढ़ें:","Read the bhajan in:")),LANGS.map(([k,t])=>el("button",{type:"button",role:"menuitem",class:k===c?"sel":"",onclick:ev=>{ev.stopPropagation();close();onPick(k)}},el("span",null,t),k===c?el("i",null,"✓"):null))));
+  setTimeout(()=>document.addEventListener("click",out,true),0)};
+ w.append(b);return w}
+// ---- tanpura (made in the phone, no recording) ----
+const TPK=[["C","सफ़ेद 1",0],["C#","काली 1",1],["D","सफ़ेद 2",0],["D#","काली 2",1],["E","सफ़ेद 3",0],["F","सफ़ेद 4",0],["F#","काली 3",1],["G","सफ़ेद 5",0],["G#","काली 4",1],["A","सफ़ेद 6",0],["A#","काली 5",1],["B","सफ़ेद 7",0]];
+let TPS={k:1,s:"P",v:.6};try{const o=JSON.parse(localStorage.getItem("ehmccTp")||"{}");if(o&&typeof o==="object")TPS={k:Number.isInteger(o.k)&&o.k>=0&&o.k<12?o.k:1,s:["P","M","N"].includes(o.s)?o.s:"P",v:typeof o.v==="number"&&o.v>=0&&o.v<=1?o.v:.6}}catch(e){}
+const TP={on:false,ctx:null,g:null,key:"",bufs:null,cache:{},timer:0,next:0,step:0},tpBtns=new Set();
+const tpPaint=()=>tpBtns.forEach(b=>{if(!b.isConnected)tpBtns.delete(b);else{b.classList.toggle("on",TP.on);b.title=TP.on?L("तानपुरा चल रहा है — ","Tanpura on — ")+TPK[TPS.k][0]:L("तानपुरा","Tanpura")}});
+function tpSet(o){Object.assign(TPS,o);try{localStorage.setItem("ehmccTp",JSON.stringify(TPS))}catch(e){}if(TP.g)TP.g.gain.setTargetAtTime(TPS.v*.55,TP.ctx.currentTime,.05);tpPaint()}
+const tpFreqs=()=>{const sa=130.81*Math.pow(2,TPS.k/12);return [sa*{P:.75,M:2/3,N:15/16}[TPS.s],sa,sa,sa/2]};
+function tpPluck(ctx,f){const sr=22050,dur=6.5,n=Math.round(sr*dur),buf=ctx.createBuffer(1,n,sr),d=buf.getChannelData(0),H=Math.min(40,Math.floor(5200/f));
+ for(let h=1;h<=H;h++){const fh=f*h*(1+0.00012*h);if(fh>sr/2.3)break;const A=(h===1?.7:1)/Math.pow(h,.8),tau=3.6-1.8*h/H,rise=.012+.22*Math.pow(h/H,1.3),w=2*Math.PI*fh/sr,mw=2*Math.PI*(.18+.07*h)/sr;
+  const k1=Math.exp(-1/(sr*tau)),k2=Math.exp(-1/(sr*rise)),cw=Math.cos(w),sw=Math.sin(w),cm=Math.cos(mw),sm=Math.sin(mw);let e1=A,e2=1,ps=Math.sin(h*1.7),pc=Math.cos(h*1.7),ms=Math.sin(h*2.3),mc=Math.cos(h*2.3);
+  for(let i=0;i<n;i++){d[i]+=e1*(1-e2)*(1+.35*ms)*ps;e1*=k1;e2*=k2;const a=ps*cw+pc*sw;pc=pc*cw-ps*sw;ps=a;const b2=ms*cm+mc*sm;mc=mc*cm-ms*sm;ms=b2}}
+ let m=0;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));const k=.9/(m||1),fo=sr*.6;for(let i=0;i<n;i++){d[i]*=k;if(i>n-fo)d[i]*=(n-i)/fo}return buf}
+const TPT=[1.15,1.15,1.15,1.4];
+function tpTick(){if(!TP.on)return;const key=TPS.k+TPS.s;if(TP.key!==key){TP.bufs=tpFreqs().map(f=>{const id=f.toFixed(2);return TP.cache[id]||(TP.cache[id]=tpPluck(TP.ctx,f))});TP.key=key}
+ const c=TP.ctx;while(TP.next<c.currentTime+1.3){const i=TP.step%4,src=c.createBufferSource(),g=c.createGain();src.buffer=TP.bufs[i];g.gain.value=i===3?.42:.34;src.connect(g);g.connect(TP.g);src.start(Math.max(TP.next,c.currentTime));TP.next+=TPT[i];TP.step++}}
+async function tpToggle(){if(TP.on){TP.on=false;clearInterval(TP.timer);TP.g.gain.setTargetAtTime(0,TP.ctx.currentTime,.2);tpPaint();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return alertBox(L("इस फ़ोन में तानपुरा नहीं चल सकता।","Tanpura cannot play on this phone."));
+ if(!TP.ctx){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}TP.ctx=new AC();const cp=TP.ctx.createDynamicsCompressor();TP.g=TP.ctx.createGain();TP.g.connect(cp);cp.connect(TP.ctx.destination)}
+ try{await TP.ctx.resume()}catch(e){}TP.g.gain.cancelScheduledValues(0);TP.g.gain.setValueAtTime(TPS.v*.55,TP.ctx.currentTime);TP.on=true;TP.next=TP.ctx.currentTime+.08;TP.step=0;tpTick();TP.timer=setInterval(tpTick,250);tpPaint()}
+const TPIC='<path d="M12 2.5v10"/><path d="M10.3 4.5h3.4M10.3 7h3.4"/><ellipse cx="12" cy="17" rx="5.2" ry="4.6"/><path d="M12 15.2v3.6"/>';
+function tpBtn(){const b=el("button",{class:"rdbtn tpb",type:"button","aria-label":L("तानपुरा","Tanpura"),onclick:e=>{e.stopPropagation();tpSheet()}},svgI(TPIC));tpBtns.add(b);setTimeout(tpPaint,0);return b}
+function tpSheet(){document.querySelectorAll(".tpsheet").forEach(x=>x.remove());const sh=el("div",{class:"tpsheet",onclick:e=>{if(e.target===sh)sh.remove()}});
+ const draw=()=>sh.replaceChildren(el("div",{class:"tpbox",role:"dialog","aria-label":L("तानपुरा","Tanpura")},
+  el("div",{class:"tph"},el("b",null,svgI(TPIC)," ",L("तानपुरा","Tanpura")),el("button",{class:"tpx",type:"button","aria-label":L("बंद करें","Close"),onclick:()=>sh.remove()},"✕")),
+  el("button",{class:"tpgo"+(TP.on?" on":""),type:"button",onclick:async e=>{if(!TP.on&&!TP.key){e.target.textContent=L("⏳ तानपुरा तैयार हो रहा है…","⏳ Preparing tanpura…");await new Promise(r=>setTimeout(r,40))}await tpToggle();draw()}},TP.on?L("■ तानपुरा बंद करें","■ Stop tanpura"):L("▶ तानपुरा चालू करें","▶ Start tanpura")),
+  el("div",{class:"tpl"},L("स्केल (सा) चुनें","Choose the scale (Sa)")),
+  el("div",{class:"tpkeys"},TPK.map((k,i)=>el("button",{type:"button",class:"tpk "+(k[2]?"blk":"wht")+(TPS.k===i?" sel":""),onclick:async()=>{tpSet({k:i});draw();if(TP.on){await new Promise(r=>setTimeout(r,20));tpTick()}}},el("b",null,k[0]),el("small",null,k[1])))),
+  el("div",{class:"tpl"},L("पहला तार","First string")),
+  el("div",{class:"tpstr"},[["P","प","पंचम"],["M","म","मध्यम"],["N","नि","निषाद"]].map(([v,a,t])=>el("button",{type:"button",class:TPS.s===v?"sel":"",onclick:()=>{tpSet({s:v});draw()}},el("b",null,a),el("small",null,t)))),
+  el("div",{class:"tpl"},L("आवाज़","Volume")),(()=>{const r=el("input",{type:"range",min:"0",max:"100",value:String(Math.round(TPS.v*100)),class:"tpvol","aria-label":L("आवाज़","Volume")});r.oninput=()=>tpSet({v:r.value/100});return r})(),
+  el("p",{class:"tpn"},L("तानपुरा चलते हुए भजन पढ़ते रहें। फ़ोन की स्क्रीन बंद होने पर तानपुरा रुक जाता है।","Keep reading while the tanpura plays. It stops when the phone screen turns off."))));
+ draw();document.body.append(sh)}
 const trPrompt={ro:"Write the same words of this Hindi bhajan in simple Roman (English) letters so that people who cannot read Devanagari can sing it. Do not translate.",
  en:"Translate this Hindi bhajan into simple, faithful English, line by line, so people understand its meaning.",
  gu:"Write the same words of this Hindi bhajan in Gujarati script (transliteration, NOT translation), so Gujarati readers can sing it."};
@@ -758,9 +806,9 @@ async function devaOf(b){if(scrOf(b.title+"\n"+b.text)!=="latin")return {title:t
  if(db&&!b.nitya){try{await db.doc("bhajans/"+b.id).set({...strip(b),tr:{...((b.tr&&b.tr.at===b.at)?b.tr:{}),at:b.at,hi:r}})}catch(e){}}return r}
 const needsConv=b=>scrOf(b.title+"\n"+b.text)!=="deva";
 async function translated(b,l){const key=b.id+l+(b.at||"");if(trMem[key])return trMem[key];
- if(l==="hi"||l==="gu"||l==="ro"){const s=scrOf(b.title+"\n"+b.text);if(l==="ro"&&s==="latin")return trMem[key]={title:b.title,text:b.text};
+ if(l==="hi"||l==="gu"||l==="ro"||INDIC[l]){const s=scrOf(b.title+"\n"+b.text);if(l==="ro"&&s==="latin")return trMem[key]={title:b.title,text:b.text};
   const d=s==="deva"?{title:b.title,text:b.text}:await devaOf(b);
-  return trMem[key]=l==="hi"?d:l==="gu"?{title:toGu(d.title),text:toGu(d.text)}:{title:toRoman(d.title),text:toRoman(d.text)}}
+  return trMem[key]=l==="hi"?d:l==="gu"?{title:toGu(d.title),text:toGu(d.text)}:INDIC[l]?{title:toScript(d.title,l),text:toScript(d.text,l)}:{title:toRoman(d.title),text:toRoman(d.text)}}
  if(b.tr&&b.tr[l]&&b.tr.at===b.at)return trMem[key]=b.tr[l];
  let r;try{r={title:(await gt(b.title,"hi","en")).trim()||b.title,text:normT(await gt(b.text,"hi","en"))}}catch(e){throw{user:"English अर्थ अभी नहीं मिल पाया — इंटरनेट देखें, फिर दोबारा दबाएँ।"}}
  if(!r.text)throw{};trMem[key]=r;
@@ -1036,23 +1084,23 @@ const pages={
   const title=el("div",{class:"ttl"},b.title),lyr=el("div",{class:"lyr"}),msg=el("div",{role:"status"});let cur=b.text;paintLyr(lyr,cur,c.c,false,b.title);
   const body=el("div",{class:"card"},el("div",{class:"center"},el("span",{class:"badge",style:"background:"+c.c},c.n+L(" · भजन क्र. "," · Bhajan no. ")+b.no)),title,lyr);pinch(body);
   const size=d=>setFs(fs+d);
-  const seg=el("div",{class:"seg",role:"group","aria-label":"भाषा"});
+  const seg=el("div",{class:"rdrow"});
   const sub=el("div",{class:"seg",role:"group","aria-label":"English"});
-  const show=async l=>{lang=l;try{localStorage.setItem("ehmccLang",l)}catch(e){}seg.querySelectorAll("button").forEach(x=>x.className="chip"+(x.dataset.l===l?" sel":""));sub.hidden=true;sub.querySelectorAll("button").forEach(x=>x.className="chip sm"+(x.dataset.l===l?" sel":""));lyr.className="lyr "+l;title.className="ttl";
-   if(bImgs(b).length){seg.hidden=true;lyr.replaceChildren(photoLyr(b));return}
+  const show=async l=>{lang=l;try{localStorage.setItem("ehmccLang",l)}catch(e){}sub.hidden=true;lyr.className="lyr "+l;title.className="ttl";
+   if(bImgs(b).length){const lp=seg.querySelector(".rdw");if(lp)lp.hidden=true;lyr.replaceChildren(photoLyr(b));return}
    if(l==="hi"&&!needsConv(b)){title.textContent=b.title;cur=b.text;paintLyr(lyr,cur,c.c,false,b.title);msg.replaceChildren();return}
    msg.replaceChildren(el("p",{class:"note"},"भाषा बदल रहे हैं…"));
    try{const r=await translated(b,l);if(lang!==l)return;title.textContent=r.title;cur=r.text;paintLyr(lyr,cur,c.c,false,r.title);msg.replaceChildren(l==="ro"&&scrOf(b.text)!=="latin"?el("p",{class:"sample"},"अपने आप बदला गया — कहीं-कहीं गलती हो सकती है"):"")}
    catch(e){msg.replaceChildren(el("p",{class:"note"},e.user||(e.code==="not_granted"?"अनुमति नहीं दी गई।":e.code==="rate_limited"?"अभी सीमा पूरी हो गई है, थोड़ी देर बाद कोशिश करें।":"भाषा नहीं बदल सकी, फिर कोशिश करें।")))}};
-  seg.append(...LANGS.map(([k,t])=>el("button",{class:"chip","data-l":k,onclick:()=>show(k)},t)));sub.append(...SUBL.map(([k,t])=>el("button",{class:"chip","data-l":k,onclick:()=>show(k)},t)));
+  seg.append(langPick(()=>lang,show),tpBtn());sub.append(...SUBL.map(([k,t])=>el("button",{class:"chip","data-l":k,onclick:()=>show(k)},t)));
   const inProg=todayIds().includes(b.id);
   const cp=el("button",{class:"btn o",onclick:()=>copy(shareText(b),cp,"कॉपी हो गया — WhatsApp में पेस्ट करें")},...ico("copy","शेयर के लिए कॉपी करें"));
   let editBox=null;
   if(view.edit){const t=el("input",{type:"text",value:b.title}),x=el("textarea",{rows:"14"},b.text);let nk=b.cat;const sn=stNote(x,t);sn.run();const fp=c.f?"":el("div",null,el("label",null,L("फ़ोल्डर","Folder")),(()=>{const w=catPicker(nk,v=>nk=v,m);w.style.flexWrap="wrap";return w})());
    editBox=el("div",{class:"card"},el("h3",{style:"margin-top:0"},L("भजन एडिट करें","Edit bhajan")),el("p",{class:"sample"},L("नाम और शब्द यहीं बदलें, फिर नीचे 'सेव करें' दबाएँ।","Change the title and words here, then press 'Save' below.")),fp,el("label",null,L("भजन का नाम","Bhajan title")),t,el("label",null,L("भजन के शब्द","Bhajan words")),x,sn,el("button",{class:"btn",onclick:async()=>{try{await save("bhajans",b.id,{...strip(b),tr:null,title:t.value.trim()||b.title,text:x.value.trim()||b.text,at:Date.now(),...(nk!==b.cat?{cat:nk,no:nextNo(nk)}:{})});go("bhajan",{id:b.id})}catch(e){alertBox("सेव नहीं हुआ।")}}},"सेव करें"),el("button",{class:"btn o",onclick:()=>go("bhajan",{id:b.id})},"रद्द करें"))}
   setTimeout(()=>show(lang),0);
-  return [el("div",{class:"row",style:"justify-content:space-between;flex-wrap:wrap"},canManage(m)&&!view.edit?el("button",{class:"btn sm",style:"background:#2e7d32;border-color:#2e7d32;color:#fff",onclick:()=>go("bhajan",{id:b.id,edit:1})},L("भजन एडिट करें","Edit bhajan")):el("span"),el("div",null,el("button",{class:"btn o sm","aria-label":"अक्षर छोटे",onclick:()=>size(-3)},"अ−"),el("button",{class:"btn o sm","aria-label":"अक्षर बड़े",onclick:()=>size(3)},"अ+"))),
-   m&&el("div",{class:"row",style:"justify-content:center"},avatar(m),el("b",null,m.name)),!view.edit&&el("button",{class:"btn",style:"width:100%;font-size:20px;padding:14px;margin:8px 0",onclick:()=>{const t=todayIds();t.includes(b.id)&&lang==="hi"?sing(b.id,t):reader(title.textContent,cur,c.c,lang!=="hi"&&lang)}},L("⛶ पूरी स्क्रीन में गाएँ","⛶ Sing in full screen")),seg,sub,msg,editBox||body,
+  return [el("div",{class:"row",style:"justify-content:space-between;flex-wrap:wrap"},canManage(m)&&!view.edit?el("button",{class:"btn sm",style:"background:#2e7d32;border-color:#2e7d32;color:#fff",onclick:()=>go("bhajan",{id:b.id,edit:1})},L("भजन एडिट करें","Edit bhajan")):el("span"),el("div",{class:"row",style:"gap:6px;align-items:center"},seg,el("button",{class:"btn o sm","aria-label":"अक्षर छोटे",onclick:()=>size(-3)},"अ−"),el("button",{class:"btn o sm","aria-label":"अक्षर बड़े",onclick:()=>size(3)},"अ+"))),
+   m&&el("div",{class:"row",style:"justify-content:center"},avatar(m),el("b",null,m.name)),!view.edit&&el("button",{class:"btn",style:"width:100%;font-size:20px;padding:14px;margin:8px 0",onclick:()=>{const t=todayIds();sing(b.id,t.includes(b.id)?t:[b.id])}},L("⛶ पूरी स्क्रीन में गाएँ","⛶ Sing in full screen")),sub,msg,editBox||body,
    isTeam()?el("div",null,live===b.id?el("button",{class:"btn o",onclick:()=>setLive("")},"गाना पूरा हुआ"):el("button",{class:"btn",onclick:()=>{mySet=b.id;setLive(b.id);sing(b.id,todayIds())}},...ico("mic","अभी यह गा रहे हैं")),
     inProg?el("button",{class:"btn o",onclick:()=>toggleToday(b.id)},"आज की सूची से हटाएँ"):el("button",{class:"btn o",onclick:()=>toggleToday(b.id)},...ico("list","आज की सूची में जोड़ें")),cp):el("div",null,cp),
    canManage(m)&&!view.edit&&el("div",null,el("button",{class:"btn o sm",onclick:()=>go("bhajan",{id:b.id,edit:1})},L("एडिट करें","Edit")),confirmBtn("हटाएँ",async()=>{await remove("bhajans",b.id);c.f?go(c.f===2?"guest":"fest",{cat:c.k}):go("folder",{id:b.memberId})}))]},
@@ -1121,13 +1169,13 @@ let shown="",lastMe="";
 const NAV=()=>[["home","home",L("होम","Home")],["prog","list",L("आज के भजन","Today")],["attend","tick",L("उपस्थिति","Attendance")],["all","book",L("सभी भजन","All bhajans")],["invite","add",L("QR / जोड़ें","QR / Invite")]];
 const GNAV=()=>[["home","home",L("होम","Home")],["prog","list",L("आज के भजन","Today")],["all","book",L("सभी भजन","All bhajans")],["gate","lock",L("टीम में आएँ","Join team")]];
 const TEAMONLY=["invite","attend","dev","reviews"];
-let wLang="hi";try{wLang=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!["hi","gu","ro"].includes(wLang))wLang="hi";let wZoom=1;
+let wLang="hi";try{wLang=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!LCODES.includes(wLang))wLang="hi";let wZoom=1;
 function watchLyr(b){if(bImgs(b).length)return photoLyr(b);const box=el("div",{class:"wlyr"}),k=cat(b.cat).c,pl=!!b.nitya;
  const put=(t,x,ro)=>{const n=el("div",{class:"lyr"+(ro?" "+ro:"")});paintLyr(n,x,k,pl,t);box.replaceChildren(n)};
  if(wLang==="hi"&&!needsConv(b))put(b.title,b.text,false);else{box.append(el("p",{class:"note"},L("भाषा बदल रहे हैं…","Changing language…")));translated(b,wLang).then(r=>put(r.title,r.text,wLang),()=>put(b.title,b.text,false))}
  box.style.setProperty("--rfs",Math.round(22*wZoom)+"px");return box}
 pages.watch=()=>{const lb=live&&findB(live),lm=lb&&byId(members,lb.memberId),n=nextSess(),ids=todayIds();
- const lch=el("div",{class:"lch wlch"},[["hi","हिंदी"],["gu","ગુજરાતી"],["ro","English"]].map(([k,t])=>el("button",{class:wLang===k?"sel":"",onclick:()=>{wLang=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}render(true)}},t)));
+ const lch=langPick(()=>wLang,k=>{wLang=k;try{localStorage.setItem("ehmccLang",k)}catch(e){}render(true)});
  const zb=(t,f)=>el("button",{class:"btn o sm",onclick:()=>{wZoom=Math.max(.7,Math.min(2,wZoom*f));render(true)}},t);
  return [el("div",{class:"whead"},el("b",null,"🙏 ",L("भजन — लाइव","Bhajan — LIVE")),el("small",null,L("जो भजन अभी गाया जा रहा है, वह यहाँ अपने-आप दिखेगा","The bhajan being sung now appears here by itself"))),
   lb?[el("div",{class:"wlive"},el("span",{class:"dot"},"LIVE"),el("div",{style:"flex:1;min-width:0"},el("b",{class:"uc",style:"display:block"},lb.title),lm&&el("small",null,lm.name+L(" गा रहे हैं"," is singing")))),
