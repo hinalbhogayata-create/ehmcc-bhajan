@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="83";
+const APPV="84";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -892,7 +892,7 @@ function a4Poster(){const tl=LINK+"#team",gl=LINK+"#guest",wlk=LINK+"#live",mk=(
    mk("#b5651d","🪔","भक्तजन — LIVE भजन देखें","Devotees — follow the bhajan LIVE",["स्कैन करें — कोई पासवर्ड या प्रोफ़ाइल नहीं","जो भजन अभी गाया जा रहा है, वह आपके फ़ोन पर अपने-आप खुल जाएगा","हिंदी, ગુજરાતી या English में पढ़ें"],"Scan · the bhajan being sung opens on your phone by itself · read in Hindi, Gujarati or English",wlk),
    mk("#4f6b2a","🙏","अतिथि गायक — अपना भजन जोड़ें","Guest singers — add your bhajan",["स्कैन करें — कोई पासवर्ड नहीं","सिर्फ़ अपना नाम लिखें","अपना भजन पेस्ट करें — सबके फ़ोन पर दिखेगा"],"Scan · write your name · paste your bhajan · no password, no profile",gl),
    mk("#8a1c2b","🎤","भजन टीम गायक — अपनी प्रोफ़ाइल बनाएँ","Bhajan team singers — create your profile",["स्कैन करें और टीम पासवर्ड डालें (आयोजक से पूछें)","अपनी फ़ोटो और नाम से प्रोफ़ाइल बनाएँ","अपने भजन जोड़ें और LIVE गाएँ"],"Scan · enter the team password (ask the organiser) · create your profile · add your bhajans",tl),
-   el("div",{class:"a4foot"},"जय श्री राम 🙏 · ",LINK.replace(/^https?:\/\//,"").replace(/\/$/,""))));
+   el("div",{class:"a4foot"},"जय श्री राम 🙏 · EHMCC भजन टीम")));
  document.querySelectorAll(".a4p").forEach(x=>x.remove());document.body.append(pg);document.body.classList.add("printing");window.scrollTo(0,0)}
 function qrBox(url){const qr=el("div",{class:"qr"});if(!window.qrcode&&url.startsWith("https")){qr.textContent="…";loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js").then(()=>qr.replaceWith(qrBox(url)),()=>{qr.textContent="QR कोड लोड नहीं हुआ"});return qr}if(window.qrcode&&url.startsWith("https")){const q=qrcode(0,"M");q.addData(url);q.make();qr.innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true})}else qr.textContent="QR कोड लोड नहीं हुआ";return qr}
 function ptile(m){return el("button",{class:"ptile"+(m.guest?" g":"")+(owns(m)?" me":""),style:"--h:"+hue(m.name),onclick:()=>go("folder",{id:m.id})},avatar(m),el("b",{class:"uc"},m.name))}
