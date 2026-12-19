@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="86";
+const APPV="87";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -138,7 +138,7 @@ function reader(t,x,k,ro,list,idx,more){const ov=el("div",{class:"reader",role:"
  const open=i=>{const b=findB(list[i]);if(!b)return;idx=i;pos.textContent=(i+1)+" / "+list.length;applyLang();lv();prev.disabled=i<=0;next.disabled=i>=list.length-1};
  const prev=el("button",{class:"btn o",onclick:()=>open(idx-1)},L("← पिछला","← Previous")),next=el("button",{class:"btn",onclick:()=>open(idx+1)},L("अगला भजन →","Next bhajan →"));
  const lbtn=el("button",{class:"btn sm lvb",hidden:""});const curId=()=>list?list[idx]:more;
- const lv=()=>{const id=curId();if(!isTeam()||!id){lbtn.hidden=true;return}lbtn.hidden=false;const on=live===id;lbtn.classList.toggle("on",on);lbtn.replaceChildren(el("span",{class:"rdot"}),on?L("LIVE चल रहा · बंद करें","LIVE · stop"):L("LIVE करें","Go LIVE"));
+ const lv=()=>{const id=curId();if(!isTeam()||!id){lbtn.hidden=true;return}lbtn.hidden=false;const on=live===id;lbtn.classList.toggle("on",on);lbtn.replaceChildren(el("span",{class:"rdot"}),el("span",{class:"lvt"},on?L("भजन LIVE चल रहा · बंद करें","Bhajan LIVE · stop"):L("भजन LIVE करें","Go LIVE with bhajan")));
   lbtn.onclick=async()=>{lbtn.disabled=true;mySet=on?"":id;await setLive(on?"":id);lbtn.disabled=false;lv()}};ov._lv=lv;
  let rl="hi";try{rl=localStorage.getItem("ehmccLang")||"hi"}catch(e){}if(!LCODES.includes(rl))rl="hi";
  const lch=el("span");
@@ -919,7 +919,7 @@ const TOUR=()=>[
  ["add",L("2. भजन जोड़ें","2. Add bhajans"),L("भजन के शब्द पेस्ट करें, या किताब की फ़ोटो / PDF डालें। ऐप अपने आप पढ़कर सही फ़ोल्डर (कृष्ण, राम, शिव, स्तोत्र…) में रख देगा। चाहें तो अपना फ़ोल्डर भी बना सकते हैं।","Paste the words or add a photo / PDF. The app reads it and puts it in the right folder. You can make your own folders too."),1],
  ["list",L("3. आज के भजन","3. Today's bhajans"),L("भजन से पहले 'आज के भजन' में अपने भजन चुनें — पूरी टीम को आज की सूची दिख जाएगी।","Before the bhajan, pick yours in 'Today' — everyone sees today's list."),1],
  ["book",L("4. पूरी स्क्रीन में गाएँ","4. Sing in full screen"),L("भजन दबाते ही बड़े अक्षरों में खुलता है। दो उँगलियों से अक्षर छोटे-बड़े करें। ऊपर कोने में हिंदी · ગુજરાતી · English चुनें।","A bhajan opens in big letters. Pinch with two fingers to resize. Pick हिंदी · ગુજરાતી · English at the top.")],
- ["mic",L("5. LIVE भजन","5. LIVE bhajan"),L("गाते समय 'LIVE करें' दबाएँ — सबके फ़ोन पर वही भजन खुल जाएगा और हल्की घंटी बजेगी। घंटी ऊपर कोने के 🔔 बटन से चालू / बंद करें।","Press 'Go LIVE' while singing — the same bhajan opens on everyone's phone with a soft bell. Turn the bell on/off with 🔔 at the top."),1],
+ ["mic",L("5. LIVE भजन","5. LIVE bhajan"),L("गाते समय 'भजन LIVE करें' दबाएँ — सबके फ़ोन पर वही भजन खुल जाएगा और हल्की घंटी बजेगी। घंटी ऊपर कोने के 🔔 बटन से चालू / बंद करें।","Press 'Go LIVE' while singing — the same bhajan opens on everyone's phone with a soft bell. Turn the bell on/off with 🔔 at the top."),1],
  ["tick",L("6. आज की उपस्थिति","6. Attendance"),L("भजन में आ रहे हैं तो होम पर 'मैं आऊँगा ✓' दबाएँ। सबको दिखेगा कि आज कौन-कौन आ रहा है।","Coming today? Tap 'I'll come ✓' on Home — everyone sees who is coming."),1],
  ["logo",L("7. मंदिर की नित्य स्तुति","7. Temple Nitya Stuti"),L("राम स्तुति, हनुमान चालीसा, संकटमोचन अष्टक और संपूर्ण सुंदर कांड — पुस्तक जैसे रंगों में, हमेशा ऐप में।","Ram Stuti, Hanuman Chalisa, Ashtak and the complete Sundar Kand — always in the app.")],
  ["home",L("8. फ़ोन पर ऐप लगाएँ","8. Put it on your phone"),L("iPhone: Safari में नीचे Share (⬆) → 'Add to Home Screen'। Android: Chrome में ⋮ → 'Add to Home screen' / 'Install app'। फिर ऐप सीधे होम स्क्रीन से खुलेगा।","iPhone: Safari → Share (⬆) → 'Add to Home Screen'. Android: Chrome ⋮ → 'Install app'.")]];

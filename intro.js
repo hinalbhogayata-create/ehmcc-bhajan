@@ -29,17 +29,27 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
 // Opening intro: logo + instruments slowly flying in. Shown once each time the app is opened; tap to skip.
 (function(){try{if(sessionStorage.getItem("ehmccIntro"))return;sessionStorage.setItem("ehmccIntro","1")}catch(e){}
  const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
- const css=`#intro{position:fixed;inset:0;z-index:100;overflow:hidden;background:#fffaf3;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .8s ease}
+ const css=`#intro{position:fixed;inset:0;z-index:100;overflow:hidden;background:radial-gradient(circle at 50% 42%,#fff6dc 0,#fde7c0 38%,#f7d49c 70%,#efb874 100%);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .8s ease}
 #intro.out{opacity:0;pointer-events:none}
 #intro .ctr{position:relative;z-index:2;text-align:center;color:#fff;transform:translateY(-4vh)}
-#intro .lg{width:min(44vw,210px);height:min(44vw,210px);border-radius:50%;background:#fff;box-shadow:0 0 0 3px #f6b93b,0 6px 18px #7a2e0822;animation:ilogo 1.6s cubic-bezier(.2,.8,.2,1) both}
-#intro h1{color:#8e1b2a;margin:18px 0 2px;font:700 clamp(28px,8vw,44px)/1.15 Hind,"Noto Sans Devanagari",sans-serif;animation:ifade 1.2s .9s both}
+#intro .lgw{position:relative;width:min(48vw,226px);height:min(48vw,226px);margin:0 auto;perspective:700px}
+#intro .halo{position:absolute;inset:-34%;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ffd86b55 0 6deg,#ffd86b00 6deg 15deg);-webkit-mask:radial-gradient(circle,#000 30%,#0000 70%);mask:radial-gradient(circle,#000 30%,#0000 70%);animation:ifade 1.4s .8s both,ispin 40s linear infinite}
+#intro .glow{position:absolute;inset:-10%;border-radius:50%;background:radial-gradient(circle,#ffe9a8 0,#ffd16a88 45%,#ffd16a00 70%);animation:ifade 1.2s .6s both,ipulse 3s 2s ease-in-out infinite alternate}
+#intro .coin{position:absolute;inset:0;border-radius:50%;padding:7%;box-sizing:border-box;transform-style:preserve-3d;background:conic-gradient(from 200deg,#fff4c2,#e0a73a,#8c5a10,#f8dc80,#a96f17,#fff4c2);box-shadow:0 18px 30px -8px #6a2a0699,0 6px 10px #6a2a0655,inset 0 3px 4px #fff9,inset 0 -5px 8px #5a3305aa;animation:ilogo 1.8s cubic-bezier(.2,.8,.2,1) both}
+#intro .coin:before{content:"";position:absolute;inset:5.2%;border-radius:50%;background:#7a1020;box-shadow:inset 0 2px 3px #000a,0 1px 0 #fff6}
+#intro .lg{position:relative;display:block;width:100%;height:100%;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #c9a24a}
+#intro .shine{position:absolute;inset:7%;border-radius:50%;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 30% 24%,#ffffffb0 0,#fff0 34%),radial-gradient(circle at 50% 125%,#0000 55%,#0004 100%)}
+#intro .shine:after{content:"";position:absolute;top:-20%;bottom:-20%;width:38%;left:-60%;background:linear-gradient(100deg,#fff0,#fffc,#fff0);transform:skewX(-18deg);animation:isweep 1.4s 1.9s ease-out both}
+#intro h1{color:#8e1b2a;text-shadow:0 1px 0 #f3c86a,0 2px 0 #d39a3a,0 3px 0 #a86a1c,0 4px 0 #7a4410,0 7px 10px #5a1a0866;margin:22px 0 4px;font:700 clamp(28px,8vw,44px)/1.15 Hind,"Noto Sans Devanagari",sans-serif;animation:ifade 1.2s .9s both}
 #intro p{margin:0;font:500 clamp(14px,3.8vw,18px)/1.35 Hind,sans-serif;color:#7d5c50;animation:ifade 1.2s 1.3s both}
 #intro .i{position:absolute;z-index:1;filter:drop-shadow(0 3px 5px #0002);animation:ifly 1.6s cubic-bezier(.22,.8,.3,1) both,ibob 3.2s ease-in-out infinite alternate;animation-delay:var(--d),calc(var(--d) + 1.6s)}
 #intro .i svg{width:100%;height:auto;display:block}
 #intro .n{position:absolute;z-index:1;color:#e0a04a;font-size:22px;opacity:0;animation:inote 4s linear infinite;animation-delay:var(--d)}
 #intro .skip{position:absolute;z-index:3;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:500 14px Hind,sans-serif;color:#7d5c50aa;animation:ifade 1s 2s both}
-@keyframes ilogo{from{transform:scale(.3) rotate(-90deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes ilogo{0%{transform:scale(.35) rotateY(-200deg);opacity:0}60%{opacity:1}100%{transform:rotateY(0) scale(1);opacity:1}}
+@keyframes ispin{to{rotate:360deg}}
+@keyframes ipulse{from{transform:scale(.96);opacity:.75}to{transform:scale(1.06);opacity:1}}
+@keyframes isweep{from{left:-60%}to{left:130%}}
 @keyframes ifade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes ifly{from{transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(.5);opacity:0}to{transform:rotate(var(--r));opacity:1}}
 @keyframes ibob{from{translate:0 0}to{translate:0 -10px}}
@@ -50,7 +60,7 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
  const ov=document.createElement("div");ov.id="intro";ov.setAttribute("role","presentation");
  ov.innerHTML=P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${parseFloat(w)*.6}vw,${parseFloat(w)*3.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d*.5}s">${INST[k]}</div>`).join("")+
   ["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
-  '<div class="ctr"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><h1>EHMCC भजन टीम</h1><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p><p style="margin-top:6px;color:#1f5c3a">जय श्री राम · जय श्री कृष्ण</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
+  '<div class="ctr"><div class="lgw"><div class="halo"></div><div class="glow"></div><div class="coin"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><div class="shine"></div></div></div><h1>EHMCC भजन टीम</h1><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p><p style="margin-top:6px;color:#1f5c3a">जय श्री राम · जय श्री कृष्ण</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
  const go=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),900)};
  ov.addEventListener("click",go);setTimeout(go,rm?1200:3000);
  (document.body||document.documentElement).append(ov)})();
