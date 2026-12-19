@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="84";
+const APPV="85";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -752,12 +752,12 @@ function toScript(t,l){const [off,re]=INDIC[l];let x=String(t||"").normalize("NF
  if(l==="te"||l==="ml")x=x.replace(/़/g,"");
  let o="";for(const ch of x){const c=ch.codePointAt(0);if(c<0x0900||c>0x097F||c===0x0964||c===0x0965||c===0x0950){o+=ch;continue}const y=String.fromCodePoint(c+off);o+=re.test(y)?y:(ch==="़"?"":ch)}if(l==="pa")o=o.replace(/([\u0A15-\u0A39\u0A3C\u0A3F\u0A41\u0A42])\u0A02/g,"$1\u0A70");return o}
 // round language button: tap → list of languages
-function langPick(cur,onPick){const w=el("span",{class:"rdw"}),b=el("button",{class:"rdbtn",type:"button","aria-label":L("भाषा बदलें","Change language"),title:L("भाषा बदलें","Change language")},el("span",{class:"rdg"},"अ",el("small",null,"A")));
+function langPick(cur,onPick){const w=el("span",{class:"rdw"}),b=el("button",{class:"rdbtn",type:"button","aria-label":L("भाषा बदलें","Change language"),title:L("भाषा बदलें","Change language")},svgI(LGIC));
  const out=e=>{if(!w.contains(e.target))close()};const close=()=>{const m=w.querySelector(".rdmenu");if(m)m.remove();document.removeEventListener("click",out,true)};
  b.onclick=e=>{e.stopPropagation();if(w.querySelector(".rdmenu"))return close();const c=cur();
   w.append(el("div",{class:"rdmenu",role:"menu"},el("div",{class:"rdh"},L("भजन इस भाषा में पढ़ें:","Read the bhajan in:")),LANGS.map(([k,t])=>el("button",{type:"button",role:"menuitem",class:k===c?"sel":"",onclick:ev=>{ev.stopPropagation();close();onPick(k)}},el("span",null,t),k===c?el("i",null,"✓"):null))));
   setTimeout(()=>document.addEventListener("click",out,true),0)};
- w.append(b);return w}
+ w.append(b,el("span",{class:"rdl",onclick:e=>{e.stopPropagation();b.click()}},L("भाषा","Language")));return w}
 // ---- tanpura (made in the phone, no recording) ----
 const TPK=[["C","सफ़ेद 1",0],["C#","काली 1",1],["D","सफ़ेद 2",0],["D#","काली 2",1],["E","सफ़ेद 3",0],["F","सफ़ेद 4",0],["F#","काली 3",1],["G","सफ़ेद 5",0],["G#","काली 4",1],["A","सफ़ेद 6",0],["A#","काली 5",1],["B","सफ़ेद 7",0]];
 let TPS={k:1,s:"P",v:.6};try{const o=JSON.parse(localStorage.getItem("ehmccTp")||"{}");if(o&&typeof o==="object")TPS={k:Number.isInteger(o.k)&&o.k>=0&&o.k<12?o.k:1,s:["P","M","N"].includes(o.s)?o.s:"P",v:typeof o.v==="number"&&o.v>=0&&o.v<=1?o.v:.6}}catch(e){}
@@ -777,8 +777,9 @@ async function tpToggle(){if(TP.on){TP.on=false;clearInterval(TP.timer);TP.g.gai
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return alertBox(L("इस फ़ोन में तानपुरा नहीं चल सकता।","Tanpura cannot play on this phone."));
  if(!TP.ctx){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}TP.ctx=new AC();const cp=TP.ctx.createDynamicsCompressor();TP.g=TP.ctx.createGain();TP.g.connect(cp);cp.connect(TP.ctx.destination)}
  try{await TP.ctx.resume()}catch(e){}TP.g.gain.cancelScheduledValues(0);TP.g.gain.setValueAtTime(TPS.v*.55,TP.ctx.currentTime);TP.on=true;TP.next=TP.ctx.currentTime+.08;TP.step=0;tpTick();TP.timer=setInterval(tpTick,250);tpPaint()}
-const TPIC='<path d="M12 2.5v10"/><path d="M10.3 4.5h3.4M10.3 7h3.4"/><ellipse cx="12" cy="17" rx="5.2" ry="4.6"/><path d="M12 15.2v3.6"/>';
-function tpBtn(){const b=el("button",{class:"rdbtn tpb",type:"button","aria-label":L("तानपुरा","Tanpura"),onclick:e=>{e.stopPropagation();tpSheet()}},svgI(TPIC));tpBtns.add(b);setTimeout(tpPaint,0);return b}
+const TPIC='<circle cx="12" cy="1.6" r=".9" fill="currentColor" stroke="none"/><path d="M10.9 2.6h2.2l.5 11h-3.2z" fill="currentColor" fill-opacity=".15" stroke-width="1.1"/><path d="M10.9 4H9M10.9 6.6H9M13.2 5.3h1.9M13.3 7.9h1.9" stroke-width="1.3"/><path d="M10.4 13.4C7.4 14 5.8 15.9 5.8 18.1c0 2.7 2.8 4.5 6.2 4.5s6.2-1.8 6.2-4.5c0-2.2-1.6-4.1-4.6-4.7z" fill="currentColor" fill-opacity=".15" stroke-width="1.2"/><path d="M11.5 3.4v16.4M12.5 3.4v16.4" stroke-width=".55"/><path d="M10 20h4" stroke-width="1.4"/>',
+LGIC='<g stroke-width="1.5"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M4.2 7.2h15.6M4.2 16.8h15.6"/><path d="M12 2.8c2.6 2.5 3.9 5.6 3.9 9.2s-1.3 6.7-3.9 9.2c-2.6-2.5-3.9-5.6-3.9-9.2s1.3-6.7 3.9-9.2z"/></g>';
+function tpBtn(){const b=el("button",{class:"rdbtn tpb",type:"button","aria-label":L("तानपुरा","Tanpura"),onclick:e=>{e.stopPropagation();tpSheet()}},svgI(TPIC));tpBtns.add(b);setTimeout(tpPaint,0);return el("span",{class:"rdw"},b,el("span",{class:"rdl",onclick:e=>{e.stopPropagation();b.click()}},L("तानपुरा","Tanpura")))}
 function tpSheet(){document.querySelectorAll(".tpsheet").forEach(x=>x.remove());const sh=el("div",{class:"tpsheet",onclick:e=>{if(e.target===sh)sh.remove()}});
  const draw=()=>sh.replaceChildren(el("div",{class:"tpbox",role:"dialog","aria-label":L("तानपुरा","Tanpura")},
   el("div",{class:"tph"},el("b",null,svgI(TPIC)," ",L("तानपुरा","Tanpura")),el("button",{class:"tpx",type:"button","aria-label":L("बंद करें","Close"),onclick:()=>sh.remove()},"✕")),
