@@ -54,6 +54,21 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
 #intro .n{position:absolute;z-index:1;color:#e0a04a;font-size:22px;opacity:0;animation:inote 4s linear infinite;animation-delay:var(--d)}
 #intro .skip{position:absolute;z-index:3;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:500 14px Hind,sans-serif;color:#7d5c50aa;animation:ifade 1s 2s both}
 @keyframes ilogo{0%{transform:scale(.35) rotateY(-200deg);opacity:0}60%{opacity:1}100%{transform:rotateY(0) scale(1);opacity:1}}
+#intro{background:radial-gradient(circle at 50% 40%,#b8402c 0,#962032 34%,#6a1024 66%,#3e0814 100%)}
+#intro:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#0000 55%,#0000 56%),repeating-radial-gradient(circle at 50% 40%,#ffd86b0d 0 2px,#0000 2px 26px);pointer-events:none}
+#intro .halo{background:repeating-conic-gradient(from 0deg,#ffd86b66 0 6deg,#ffd86b00 6deg 15deg)}
+#intro .glow{background:radial-gradient(circle,#ffe08a 0,#ffc84a88 42%,#ffc84a00 70%)}
+#intro .ie,#intro .io{color:#f2c66d}
+#intro h1 .hb{color:#fff1d0;text-shadow:0 1px 0 #f2c66d,0 2px 0 #c9902a,0 3px 0 #8a5a12,0 6px 10px #0007}
+#intro h1 .ht{background:linear-gradient(180deg,#fff0b8,#f2c66d 45%,#d99a2b);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 3px #0006)}
+#intro .is{color:#ffd98a;text-shadow:0 2px 4px #0006}
+#intro .im{color:#f6e3cf}
+#intro .ctr>p:last-child{color:#f0d2b4}
+#intro .skip{color:#fff9}
+#intro .n{color:#ffd27a}
+#intro .i{filter:drop-shadow(0 0 7px #ffd86b55) drop-shadow(0 10px 8px #0009)}
+#intro .i svg{transform:perspective(320px) rotateX(16deg) rotateY(-14deg);animation:itilt 4.5s ease-in-out infinite alternate}
+@keyframes itilt{from{transform:perspective(320px) rotateX(16deg) rotateY(-16deg)}to{transform:perspective(320px) rotateX(8deg) rotateY(16deg)}}
 @media (max-height:720px){#intro .lgw{width:min(26vh,40vw);height:min(26vh,40vw)}#intro .ctr>p:last-child{display:none}#intro .ie{margin-top:12px}#intro h1{font-size:clamp(38px,11vw,50px)}#intro .im{margin-bottom:4px}}
 @keyframes ispin{to{rotate:360deg}}
 @keyframes ipulse{from{transform:scale(.96);opacity:.75}to{transform:scale(1.06);opacity:1}}
