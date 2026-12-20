@@ -76,6 +76,15 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
 #intro .io{color:#ffe066}
 #intro .pt{position:absolute;z-index:1;top:-6vh;width:12px;height:16px;border-radius:60% 0 60% 0;opacity:.9;animation:ipetal linear infinite;animation-duration:var(--t);animation-delay:var(--d)}
 @keyframes ipetal{from{transform:translateY(0) rotate(0)}to{transform:translateY(115vh) translateX(var(--x)) rotate(540deg)}}
+#intro{background:radial-gradient(120% 75% at 50% 38%,#f08a2c 0,#d9452f 24%,#a81c45 50%,#5e1260 80%,#2e0a3f 100%)}
+#intro:before{background:radial-gradient(circle at 50% 38%,#0000 40%,#0000003a 100%)}
+#intro .halo{background:repeating-conic-gradient(from 0deg,#ffe3906e 0 4deg,#ffe39000 4deg 12deg);opacity:.85}
+#intro .n{display:none}
+#intro .pt{width:9px;height:12px;opacity:.6}
+#intro .io{display:flex;align-items:center;justify-content:center;gap:10px;letter-spacing:0;font-size:12px;margin:10px auto 6px}
+#intro .io:before,#intro .io:after{content:"";width:56px;height:1px;background:linear-gradient(90deg,#ffe06600,#ffe066)}
+#intro .io:after{background:linear-gradient(90deg,#ffe066,#ffe06600)}
+#intro .i{opacity:.92}
 @media (max-height:720px){#intro .lgw{width:min(26vh,40vw);height:min(26vh,40vw)}#intro .ctr>p:last-child{display:none}#intro .ie{margin-top:12px}#intro h1{font-size:clamp(38px,11vw,50px)}#intro .im{margin-bottom:4px}}
 @keyframes ispin{to{rotate:360deg}}
 @keyframes ipulse{from{transform:scale(.96);opacity:.75}to{transform:scale(1.06);opacity:1}}
@@ -89,8 +98,8 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
  const st=document.createElement("style");st.textContent=css;document.head.append(st);
  const ov=document.createElement("div");ov.id="intro";ov.setAttribute("role","presentation");
  ov.innerHTML=P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${parseFloat(w)*.6}vw,${parseFloat(w)*3.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d*.5}s">${INST[k]}</div>`).join("")+
-  Array.from({length:rm?0:16},(_,i)=>`<span class="pt" style="left:${(i*37)%100}%;background:${["#ffb300","#ff7043","#ff4f8b","#ffd54f","#f06292","#ff9800"][i%6]};--t:${6+(i%5)*1.3}s;--d:${-(i*.9)}s;--x:${(i%2?1:-1)*(20+i*3)}px"></span>`).join("")+["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
-  '<div class="ctr"><div class="lgw"><div class="halo"></div><div class="glow"></div><div class="coin"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><div class="shine"></div></div></div><div class="ie">EHMCC</div><h1><span class="hb">भजन</span><span class="ht">Team</span></h1><div class="io">✿ ❁ ✿</div><p class="is">॥ कलौ केशव कीर्तनात् ॥</p><p class="im">कलियुग में केशव का कीर्तन ही सबसे उत्तम साधन है</p><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
+  Array.from({length:rm?0:8},(_,i)=>`<span class="pt" style="left:${(i*37)%100}%;background:${["#ffb300","#ff7043","#ff4f8b","#ffd54f","#f06292","#ff9800"][i%6]};--t:${6+(i%5)*1.3}s;--d:${-(i*.9)}s;--x:${(i%2?1:-1)*(20+i*3)}px"></span>`).join("")+["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
+  '<div class="ctr"><div class="lgw"><div class="halo"></div><div class="glow"></div><div class="coin"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><div class="shine"></div></div></div><div class="ie">EHMCC</div><h1><span class="hb">भजन</span><span class="ht">Team</span></h1><div class="io">❁</div><p class="is">॥ कलौ केशव कीर्तनात् ॥</p><p class="im">कलियुग में केशव का कीर्तन ही सबसे उत्तम साधन है</p><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
  const go=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),900)};
  ov.addEventListener("click",go);setTimeout(go,rm?1500:4000);
  (document.body||document.documentElement).append(ov)})();
