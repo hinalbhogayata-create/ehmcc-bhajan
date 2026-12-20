@@ -36,14 +36,15 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
 #intro .lgw{position:relative;width:min(40vw,190px);height:min(40vw,190px);margin:0 auto;perspective:700px}
 #intro .halo{position:absolute;inset:-34%;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ffd86b55 0 6deg,#ffd86b00 6deg 15deg);-webkit-mask:radial-gradient(circle,#000 30%,#0000 70%);mask:radial-gradient(circle,#000 30%,#0000 70%);animation:ifade 1.4s .8s both,ispin 40s linear infinite}
 #intro .glow{position:absolute;inset:-10%;border-radius:50%;background:radial-gradient(circle,#ffe9a8 0,#ffd16a88 45%,#ffd16a00 70%);animation:ifade 1.2s .6s both,ipulse 3s 2s ease-in-out infinite alternate}
-#intro .coin{position:absolute;inset:0;border-radius:50%;padding:7%;box-sizing:border-box;transform-style:preserve-3d;background:conic-gradient(from 200deg,#fff4c2,#e0a73a,#8c5a10,#f8dc80,#a96f17,#fff4c2);box-shadow:0 18px 30px -8px #6a2a0699,0 6px 10px #6a2a0655,inset 0 3px 4px #fff9,inset 0 -5px 8px #5a3305aa;animation:ilogo 1.8s cubic-bezier(.2,.8,.2,1) both}
-#intro .coin:before{content:"";position:absolute;inset:5.2%;border-radius:50%;background:#7a1020;box-shadow:inset 0 2px 3px #000a,0 1px 0 #fff6}
+#intro .coin{position:absolute;inset:0;border-radius:50%;padding:5%;box-sizing:border-box;transform-style:preserve-3d;background:conic-gradient(from 200deg,#fff4c2,#e0a73a,#8c5a10,#f8dc80,#a96f17,#fff4c2);box-shadow:0 14px 24px -10px #6a2a0680,0 4px 8px #6a2a0640,inset 0 2px 3px #fffa,inset 0 -3px 5px #5a330588;animation:ilogo 1.8s cubic-bezier(.2,.8,.2,1) both}
+#intro .coin:before{content:"";position:absolute;inset:3.6%;border-radius:50%;background:#7a1020;box-shadow:inset 0 2px 3px #000a,0 1px 0 #fff6}
 #intro .lg{position:relative;display:block;width:100%;height:100%;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #c9a24a}
-#intro .shine{position:absolute;inset:7%;border-radius:50%;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 30% 24%,#ffffffb0 0,#fff0 34%),radial-gradient(circle at 50% 125%,#0000 55%,#0004 100%)}
+#intro .shine{position:absolute;inset:5%;border-radius:50%;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 50% 130%,#0000 62%,#0002 100%)}
 #intro .shine:after{content:"";position:absolute;top:-20%;bottom:-20%;width:38%;left:-60%;background:linear-gradient(100deg,#fff0,#fffc,#fff0);transform:skewX(-18deg);animation:isweep 1.4s 1.9s ease-out both}
 #intro .ie{margin:18px 0 0;font:700 12px/1 Hind,sans-serif;letter-spacing:.5em;padding-left:.5em;color:#a0701c;animation:ifade 1s .8s both}
-#intro h1{margin:2px 0 0;font:700 clamp(44px,13vw,60px)/1.15 IKalam,Hind,sans-serif;color:#8e1b2a;text-shadow:0 1px 0 #f3c86a,0 2px 0 #d39a3a,0 3px 0 #a86a1c,0 4px 0 #7a4410,0 7px 10px #5a1a0866;animation:ifade 1.2s .9s both}
-#intro .iv{display:inline-block;margin-top:-6px;padding:0 12px 10px;font:clamp(34px,10.5vw,48px)/1 IVibes,cursive;background:linear-gradient(90deg,#b8860b,#e8b84a,#c2185b);-webkit-background-clip:text;background-clip:text;color:transparent;transform:rotate(-4deg);filter:drop-shadow(0 2px 1px #6a2a0644);animation:ifade 1.2s 1.1s both}
+#intro h1{margin:4px 0 0;display:flex;align-items:baseline;justify-content:center;gap:10px;animation:ifade 1.2s .9s both}
+#intro h1 .hb{font:700 clamp(46px,13.5vw,62px)/1.2 IKalam,Hind,sans-serif;color:#8e1b2a;text-shadow:0 1px 0 #fff8,0 2px 0 #e0b35a,0 4px 8px #7a2e0833}
+#intro h1 .ht{font:400 clamp(46px,13.5vw,62px)/1 IVibes,cursive;padding:0 6px 6px 2px;background:linear-gradient(180deg,#e9b949,#b8860b 60%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px #7a2e0833)}
 #intro .io{color:#c9a24a;margin:4px 0 2px;font-size:13px;letter-spacing:.35em;animation:ifade 1s 1.3s both}
 #intro .is{margin:0;font:700 clamp(19px,5.6vw,24px)/1.3 IKalam,Hind,sans-serif;color:#7a1020;animation:ifade 1.2s 1.4s both}
 #intro .im{margin:2px 0 10px;font:500 clamp(12px,3.3vw,13.5px)/1.35 Hind,sans-serif;color:#6b4a3e;animation:ifade 1.2s 1.6s both}
@@ -67,7 +68,7 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
  const ov=document.createElement("div");ov.id="intro";ov.setAttribute("role","presentation");
  ov.innerHTML=P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${parseFloat(w)*.6}vw,${parseFloat(w)*3.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d*.5}s">${INST[k]}</div>`).join("")+
   ["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
-  '<div class="ctr"><div class="lgw"><div class="halo"></div><div class="glow"></div><div class="coin"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><div class="shine"></div></div></div><div class="ie">EHMCC</div><h1>भजन टीम</h1><div class="iv">Bhajan Team</div><div class="io">✿ ❁ ✿</div><p class="is">॥ कलौ केशव कीर्तनात् ॥</p><p class="im">कलियुग में केशव का कीर्तन ही सबसे उत्तम साधन है</p><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
+  '<div class="ctr"><div class="lgw"><div class="halo"></div><div class="glow"></div><div class="coin"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><div class="shine"></div></div></div><div class="ie">EHMCC</div><h1><span class="hb">भजन</span><span class="ht">Team</span></h1><div class="io">✿ ❁ ✿</div><p class="is">॥ कलौ केशव कीर्तनात् ॥</p><p class="im">कलियुग में केशव का कीर्तन ही सबसे उत्तम साधन है</p><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
  const go=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),900)};
  ov.addEventListener("click",go);setTimeout(go,rm?1500:3800);
  (document.body||document.documentElement).append(ov)})();
