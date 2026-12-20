@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval' blob:; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' data: blob: https://*.googleapis.com https://inputtools.google.com https://hi.wikisource.org https://gu.wikisource.org https://sa.wikisource.org https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; frame-src https://ehmccbhajan.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#4a0d17">
+<meta name="theme-color" content="#6e1423">
 <meta name="description" content="EHMCC भजन टीम — Edinburgh Hindu Mandir & Cultural Centre की भजन मंडली का ऐप">
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" type="image/png" href="img/favicon.png">
@@ -351,6 +351,21 @@ header.top #hbell+#uil{margin-inline-start:6px}
 .rinfo{text-align:center;color:var(--mut);font-size:.55em;margin:0 0 10px;opacity:.85}
 .stfx{background:#eef7ee;border:1px solid #9cc79c;border-radius:12px;padding:8px 10px;margin:6px 0 10px;font-size:14px}.stfx b{display:block;color:#1f6b2a}.stfx small{display:block;color:var(--mut);margin:2px 0 6px}
 .invt{white-space:pre-wrap;font:14px/1.55 Hind,sans-serif;background:var(--soft);border-radius:12px;padding:10px 12px;max-height:240px;overflow:auto;margin:0 0 8px}
+
+/* theme v100 — matches the cover: sunrise ivory, temple maroon, gold */
+:root{--bg:light-dark(#fdf6e8,#15100c);--card:light-dark(#fffdf8,#211a14);--line:light-dark(#ecd7a6,#4a3a26);--soft:light-dark(#f8eed8,#2e241a);--gold:#c9962e}
+body{background:var(--bg) linear-gradient(180deg,light-dark(#fde9c4,#24120c),light-dark(#fff6e6,#1a0e0b) 360px,light-dark(#fdf6e8,#15100c) 900px) no-repeat}
+header.top{background:linear-gradient(90deg,#5a0c18,#8e1b2a 55%,#6e1423)!important;border-bottom:3px solid #d4a640;box-shadow:0 2px 10px #5a0c1840}
+#banner{background:light-dark(#fbeed3,#2a1a10);border-bottom:2px solid #d4a640}
+nav{background:linear-gradient(90deg,#5a0c18,#8e1b2a 50%,#5a0c18)!important;border-top:2px solid #d4a640!important}
+nav button{color:#f6e2b8!important}
+nav button.sel{background:linear-gradient(180deg,#ffe7a8,#e8b64c)!important;color:#5a0c18!important}
+.card{border-color:var(--line);box-shadow:0 2px 12px light-dark(#8e1b2a12,#0004)}
+.pill{border-color:light-dark(#ecd7a6,#4a3a26)}
+.btn{border-color:#7a1424;background:linear-gradient(180deg,#9a2234,#7a1424)}
+.btn.o{background:light-dark(#fffaf0,#2a1a14);color:var(--acc);border-color:light-dark(#d4a640,#8a6a2a)}
+.btoast{background:#6e1423!important}
+h2,h3{color:light-dark(#7a1424,#f0c36a)}
 </style>
 <link rel="preload" href="img/intro.jpg" as="image">
 </head>
