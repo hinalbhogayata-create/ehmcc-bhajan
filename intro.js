@@ -69,6 +69,13 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
 #intro .i{filter:drop-shadow(0 0 7px #ffd86b55) drop-shadow(0 10px 8px #0009)}
 #intro .i svg{transform:perspective(320px) rotateX(16deg) rotateY(-14deg);animation:itilt 4.5s ease-in-out infinite alternate}
 @keyframes itilt{from{transform:perspective(320px) rotateX(16deg) rotateY(-16deg)}to{transform:perspective(320px) rotateX(8deg) rotateY(16deg)}}
+#intro{background:radial-gradient(circle at 50% 40%,#ff9a3c 0,#e8483a 22%,#c2185b 46%,#7b1fa2 74%,#3b0a5e 100%)}
+#intro:before{background:repeating-radial-gradient(circle at 50% 40%,#fff2 0 1.5px,#0000 1.5px 28px)}
+#intro .halo{background:repeating-conic-gradient(from 0deg,#ffe066aa 0 5deg,#ff8a3d00 5deg 10deg,#ff5fa266 10deg 14deg,#ff8a3d00 14deg 20deg)}
+#intro .is{background:linear-gradient(90deg,#ffe066,#ffb347,#ffe066);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 3px #0007)}
+#intro .io{color:#ffe066}
+#intro .pt{position:absolute;z-index:1;top:-6vh;width:12px;height:16px;border-radius:60% 0 60% 0;opacity:.9;animation:ipetal linear infinite;animation-duration:var(--t);animation-delay:var(--d)}
+@keyframes ipetal{from{transform:translateY(0) rotate(0)}to{transform:translateY(115vh) translateX(var(--x)) rotate(540deg)}}
 @media (max-height:720px){#intro .lgw{width:min(26vh,40vw);height:min(26vh,40vw)}#intro .ctr>p:last-child{display:none}#intro .ie{margin-top:12px}#intro h1{font-size:clamp(38px,11vw,50px)}#intro .im{margin-bottom:4px}}
 @keyframes ispin{to{rotate:360deg}}
 @keyframes ipulse{from{transform:scale(.96);opacity:.75}to{transform:scale(1.06);opacity:1}}
@@ -82,8 +89,8 @@ damru:`<svg viewBox="0 0 80 100"><defs><linearGradient id="dm" x1="0" x2="1"><st
  const st=document.createElement("style");st.textContent=css;document.head.append(st);
  const ov=document.createElement("div");ov.id="intro";ov.setAttribute("role","presentation");
  ov.innerHTML=P.map(([k,x,y,w,r,fx,fy,fr,d])=>`<div class="i" style="left:${x}%;top:${y}%;width:min(${parseFloat(w)*.6}vw,${parseFloat(w)*3.2}px);--r:${r}deg;--fx:${fx};--fy:${fy};--fr:${fr}deg;--d:${rm?0:d*.5}s">${INST[k]}</div>`).join("")+
-  ["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
+  Array.from({length:rm?0:16},(_,i)=>`<span class="pt" style="left:${(i*37)%100}%;background:${["#ffb300","#ff7043","#ff4f8b","#ffd54f","#f06292","#ff9800"][i%6]};--t:${6+(i%5)*1.3}s;--d:${-(i*.9)}s;--x:${(i%2?1:-1)*(20+i*3)}px"></span>`).join("")+["♪","♫","♩","♬","♪","♫"].map((n,i)=>`<span class="n" style="left:${12+i*15}%;top:${62+(i%2)*10}%;--d:${1+i*.6}s">${n}</span>`).join("")+
   '<div class="ctr"><div class="lgw"><div class="halo"></div><div class="glow"></div><div class="coin"><img class="lg" src="img/logo-256.jpg" alt="EHMCC"><div class="shine"></div></div></div><div class="ie">EHMCC</div><h1><span class="hb">भजन</span><span class="ht">Team</span></h1><div class="io">✿ ❁ ✿</div><p class="is">॥ कलौ केशव कीर्तनात् ॥</p><p class="im">कलियुग में केशव का कीर्तन ही सबसे उत्तम साधन है</p><p>Edinburgh Hindu Mandir &amp; Cultural Centre</p></div><div class="skip">आगे जाने के लिए कहीं भी छुएँ</div>';
  const go=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),900)};
- ov.addEventListener("click",go);setTimeout(go,rm?1500:3800);
+ ov.addEventListener("click",go);setTimeout(go,rm?1500:4000);
  (document.body||document.documentElement).append(ov)})();
