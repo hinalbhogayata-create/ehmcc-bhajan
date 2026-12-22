@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="101";
+const APPV="102";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -767,16 +767,50 @@ const tpPaint=()=>tpBtns.forEach(b=>{if(!b.isConnected)tpBtns.delete(b);else{b.c
 function tpSet(o){Object.assign(TPS,o);try{localStorage.setItem("ehmccTp",JSON.stringify(TPS))}catch(e){}if(TP.g)TP.g.gain.setTargetAtTime(TPS.v*.55,TP.ctx.currentTime,.05);tpPaint()}
 const tpFreqs=()=>{const sa=130.81*Math.pow(2,TPS.k/12);return [sa*{P:.75,M:2/3,N:15/16}[TPS.s],sa,sa,sa/2]};
 // एक तार की आवाज़: सुर बिलकुल शुद्ध (हर हार्मोनिक ठीक गुणा), जवारी की मीठी गूँज धीरे-धीरे ऊपर से नीचे सरकती है
-function tpPluck(ctx,f){const sr=32000,dur=7,n=Math.round(sr*dur),buf=ctx.createBuffer(1,n,sr),d=buf.getChannelData(0),H=Math.max(1,Math.floor(7000/f)),blk=64,nb=Math.ceil(n/blk)+1,env=new Float32Array(nb);
- for(let h=1;h<=H;h++){const fh=f*h,w=2*Math.PI*fh/sr,cw=Math.cos(w),sw=Math.sin(w),base=(h===1?.8:1)/Math.pow(h,.85),tau=5.2/(1+.045*h);
-  for(let j=0;j<nb;j++){const t=j*blk/sr,fc=1700*Math.exp(-t/1.5)+520,lg=Math.log2(fh/fc),jw=(1-Math.exp(-t/.09))*2.4*Math.exp(-lg*lg/.2178);env[j]=base*Math.exp(-t/tau)*(1+jw)*(1-Math.exp(-t/.004))}
+function tpPluck(ctx,f){const sr=32000,dur=7,n=Math.round(sr*dur),buf=ctx.createBuffer(1,n,sr),d=buf.getChannelData(0),H=Math.max(1,Math.floor(5000/f)),blk=64,nb=Math.ceil(n/blk)+1,env=new Float32Array(nb);
+ for(let h=1;h<=H;h++){const fh=f*h,w=2*Math.PI*fh/sr,cw=Math.cos(w),sw=Math.sin(w),base=(h===1?.9:1)/Math.pow(h,1.15),tau=6/(1+.05*h);
+  for(let j=0;j<nb;j++){const t=j*blk/sr,fc=1700*Math.exp(-t/1.5)+520,lg=Math.log2(fh/fc),jw=(1-Math.exp(-t/.12))*1.8*Math.exp(-lg*lg/.2178);env[j]=base*Math.exp(-t/tau)*(1+jw)*(1-Math.exp(-t/.004))}
   let ps=Math.sin(h*.9),pc=Math.cos(h*.9);
   for(let i=0;i<n;i++){const x=i/blk,j=x|0;d[i]+=(env[j]+(env[j+1]-env[j])*(x-j))*ps;const q=ps*cw+pc*sw;pc=pc*cw-ps*sw;ps=q;if((i&1023)===0){const r=1/Math.hypot(ps,pc);ps*=r;pc*=r}}}
  let m=0;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));const k=.9/(m||1),fo=Math.round(sr*.8);for(let i=0;i<n;i++){d[i]*=k;if(i>n-fo)d[i]*=(n-i)/fo}return buf}
 const TPT=[1.3,1.3,1.3,2.0],TPG=[.30,.32,.32,.40];
-function tpTick(){if(!TP.on)return;const key=TPS.k+TPS.s;if(TP.key!==key){TP.bufs=tpFreqs().map(f=>{const id=f.toFixed(2);return TP.cache[id]||(TP.cache[id]=tpPluck(TP.ctx,f))});TP.key=key}
- const c=TP.ctx;while(TP.next<c.currentTime+1.3){const i=TP.step%4,src=c.createBufferSource(),g=c.createGain();src.buffer=TP.bufs[i];g.gain.value=TPG[i]*(.92+Math.random()*.12);src.connect(g);g.connect(TP.g);src.start(Math.max(TP.next,c.currentTime));TP.next+=TPT[i]*(.97+Math.random()*.06);TP.step++}}
-async function tpToggle(){if(TP.on){TP.on=false;clearInterval(TP.timer);TP.g.gain.setTargetAtTime(0,TP.ctx.currentTime,.2);tpPaint();return}
+// असली तानपुरा की रिकॉर्डिंग (आयोजक ने लगाई) — µ-law 8-bit, config/tanpura; हर सुर में उसी आवाज़ को धीमा/तेज़ करके बजाते हैं
+let TPR=null;
+const muDec=u=>{u=~u&255;const sg=u&128,e=(u>>4)&7,m=u&15;let x=((m<<3)+132<<e)-132;return (sg?-x:x)/32124},
+ muEnc=v=>{let x=Math.max(-1,Math.min(1,v))*32124,sg=0;if(x<0){sg=128;x=-x}x+=132;let e=7;for(let m=16384;e>0&&!(x&m);m>>=1)e--;return ~(sg|e<<4|(x>>(e+3))&15)&255};
+function tpFadeLive(t){const c=TP.ctx;(TP.live||[]).forEach(x=>{try{x.g.gain.cancelScheduledValues(c.currentTime);x.g.gain.setTargetAtTime(0,c.currentTime,t);x.src.stop(c.currentTime+t*6)}catch(e){}});TP.live=[]}
+function tpTick(){if(!TP.on)return;const c=TP.ctx,rec=!!TPR,key=TPS.k+TPS.s+(rec?"r"+TPR.at:"");
+ if(TP.key!==key){if(TP.mode!==rec||rec){tpFadeLive(.15);TP.next=c.currentTime+.05}TP.mode=rec;
+  if(!rec)TP.bufs=tpFreqs().map(f=>{const id=f.toFixed(2);return TP.cache[id]||(TP.cache[id]=tpPluck(c,f))});TP.key=key}
+ if(rec){if(!TPR.buf||TPR.buf.ctx!==c){const raw=atob(TPR.a),n=raw.length,bf=c.createBuffer(1,n,TPR.sr),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=muDec(raw.charCodeAt(i));TPR.buf={b:bf,ctx:c}}
+  let sh=TPS.k-TPR.k;if(sh>6)sh-=12;if(sh<-6)sh+=12;const rate=Math.pow(2,sh/12),bf=TPR.buf.b,dur=bf.duration/rate,X=Math.min(2.2,dur/4);
+  while(TP.next<c.currentTime+1.3){const t0=Math.max(TP.next,c.currentTime),src=c.createBufferSource(),g=c.createGain();src.buffer=bf;src.playbackRate.value=rate;
+   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.9,t0+X);g.gain.setValueAtTime(.9,t0+dur-X);g.gain.linearRampToValueAtTime(0,t0+dur);src.connect(g);g.connect(TP.g);src.start(t0);src.stop(t0+dur+.05);
+   const it={src,g};(TP.live=TP.live||[]).push(it);src.onended=()=>{TP.live=(TP.live||[]).filter(y=>y!==it)};TP.next=t0+dur-X}return}
+ while(TP.next<c.currentTime+1.3){const i=TP.step%4,src=c.createBufferSource(),g=c.createGain();src.buffer=TP.bufs[i];g.gain.value=TPG[i]*(.92+Math.random()*.12);src.connect(g);g.connect(TP.g);src.start(Math.max(TP.next,c.currentTime));TP.next+=TPT[i]*(.97+Math.random()*.06);TP.step++}}
+// रिकॉर्डिंग → 22050 Hz, mono, 14 सेकंड तक, बराबर आवाज़, µ-law
+async function tpRecPrep(ab){const AC=window.AudioContext||window.webkitAudioContext,c=new AC();let src;try{src=await new Promise((r,j)=>{const p=c.decodeAudioData(ab,r,j);if(p&&p.then)p.then(r,j)})}finally{try{c.close()}catch(e){}}
+ const st=Math.min(1,src.duration*.08),len=Math.min(14,src.duration-st-.2);if(!(len>=5))throw{user:L("रिकॉर्डिंग बहुत छोटी है — कम से कम 8–10 सेकंड का तानपुरा रिकॉर्ड करें।","Recording too short — record at least 8–10 seconds.")};
+ const sr=22050,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(1,Math.round(len*sr),sr),s=oc.createBufferSource();s.buffer=src;s.connect(oc.destination);s.start(0,st,len);
+ const rb=await new Promise((r,j)=>{oc.oncomplete=e=>r(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(r,j)}),d=rb.getChannelData(0);
+ let m=0,dc=0;for(let i=0;i<d.length;i++)dc+=d[i];dc/=d.length;for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]-dc));if(m<.003)throw{user:L("रिकॉर्डिंग में आवाज़ नहीं मिली — फ़ोन तानपुरा के पास रखकर दोबारा रिकॉर्ड करें।","No sound found in the recording.")};
+ let out="";const k=.89/m;for(let i=0;i<d.length;i+=4096){let ch="";for(let j=i;j<Math.min(d.length,i+4096);j++)ch+=String.fromCharCode(muEnc((d[j]-dc)*k));out+=ch}return {a:btoa(out),sr}}
+function tpAdminCard(){const ks=el("select",{class:"dinp"},...TPK.map((k,i)=>el("option",{value:String(i),selected:(TPR?TPR.k:TPS.k)===i?"":null},k[0]+" — "+k[1]))),st=el("p",{class:"sample",role:"status"});
+ const put=async ab=>{st.textContent=L("⏳ आवाज़ तैयार हो रही है…","⏳ Preparing…");try{const r=await tpRecPrep(ab);await db.doc("config/tanpura").set({...r,k:+ks.value,at:Date.now()});st.textContent="";alertBox(L("✓ असली तानपुरा की आवाज़ लग गई। अब सभी के ऐप में यही बजेगी।","✓ Real tanpura sound saved for everyone."))}catch(e){st.textContent=(e&&e.user)||L("सेव नहीं हुआ — फ़ाइल या इंटरनेट देखें।","Could not save — check the file or internet.")}};
+ const fi=el("input",{type:"file",accept:"audio/*,.m4a,.mp3,.wav,.aac,.ogg",hidden:""});fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(f)put(await f.arrayBuffer())};
+ let mr=null;const rb=el("button",{class:"btn o",type:"button",onclick:async()=>{if(mr){mr.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder)return alertBox(L("इस फ़ोन में सीधे रिकॉर्ड नहीं हो सकता — फ़ाइल चुनें।","Recording not supported here — choose a file."));
+  let sm;try{sm=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){return alertBox(L("माइक की अनुमति नहीं मिली।","Microphone permission denied."))}
+  const ch=[];mr=new MediaRecorder(sm);mr.ondataavailable=e=>e.data&&e.data.size&&ch.push(e.data);let left=20;const tick=setInterval(()=>{left--;rb.textContent=L("⏺ रिकॉर्ड हो रहा है… ","⏺ Recording… ")+left+L(" (रोकें)"," (stop)");if(left<=0&&mr)mr.stop()},1000);
+  mr.onstop=async()=>{clearInterval(tick);sm.getTracks().forEach(t=>t.stop());mr=null;rb.textContent=L("🎙️ अभी रिकॉर्ड करें (20 सेकंड)","🎙️ Record now (20 s)");put(await new Blob(ch,{type:ch[0]&&ch[0].type||"audio/mp4"}).arrayBuffer())};
+  mr.start();rb.textContent=L("⏺ रिकॉर्ड हो रहा है… 20 (रोकें)","⏺ Recording… 20 (stop)")}},L("🎙️ अभी रिकॉर्ड करें (20 सेकंड)","🎙️ Record now (20 s)"));
+ return el("div",{class:"card"},el("h3",{style:"margin-top:0"},"🪕 ",L("असली तानपुरा की आवाज़","Real tanpura sound")),
+  el("p",{class:"sample"},L("मंदिर के असली तानपुरा (या इलेक्ट्रॉनिक तानपुरा) को शांत कमरे में 15–20 सेकंड रिकॉर्ड करें — सिर्फ़ तानपुरा, कोई बात या गाना नहीं। ऐप उसी असली आवाज़ को सभी 12 सुर में बजाएगा, सबके फ़ोन में।","Record the temple's real (or electronic) tanpura for 15–20 seconds in a quiet room — only the tanpura. The app will play that real sound in all 12 keys for everyone.")),
+  TPR?el("p",{class:"note",style:"margin:6px 0"},L("✓ असली तानपुरा लगा है — रिकॉर्डिंग का सा: ","✓ Real tanpura set — recording Sa: ")+TPK[TPR.k][0]):null,
+  el("label",null,L("रिकॉर्डिंग में तानपुरा किस सुर (सा) में मिला है?","Which key (Sa) is the recorded tanpura tuned to?")),ks,
+  el("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"},rb,el("button",{class:"btn o",type:"button",onclick:()=>fi.click()},L("📁 फ़ाइल चुनें","📁 Choose file")),fi),st,
+  TPR?confirmBtn(L("रिकॉर्डिंग हटाएँ (बनी हुई आवाज़ पर लौटें)","Remove recording"),async()=>{await db.doc("config/tanpura").delete();alertBox(L("रिकॉर्डिंग हटा दी।","Recording removed."))}):null)}
+async function tpToggle(){if(TP.on){TP.on=false;clearInterval(TP.timer);tpFadeLive(.3);TP.key="";TP.g.gain.setTargetAtTime(0,TP.ctx.currentTime,.2);tpPaint();return}
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return alertBox(L("इस फ़ोन में तानपुरा नहीं चल सकता।","Tanpura cannot play on this phone."));
  if(!TP.ctx){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}TP.ctx=new AC();const x=TP.ctx,cp=x.createDynamicsCompressor(),lp=x.createBiquadFilter(),cv=x.createConvolver(),wet=x.createGain(),rl=Math.round(x.sampleRate*2.4),ir=x.createBuffer(2,rl,x.sampleRate);for(let ch=0;ch<2;ch++){const q=ir.getChannelData(ch);for(let i=0;i<rl;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/rl,3.2)}cv.buffer=ir;wet.gain.value=.22;lp.type="lowpass";lp.frequency.value=6500;cp.threshold.value=-14;cp.ratio.value=2.5;TP.g=x.createGain();TP.g.connect(lp);lp.connect(cp);lp.connect(cv);cv.connect(wet);wet.connect(cp);cp.connect(x.destination)}
  try{await TP.ctx.resume()}catch(e){}TP.g.gain.cancelScheduledValues(0);TP.g.gain.setValueAtTime(TPS.v*.55,TP.ctx.currentTime);TP.on=true;TP.next=TP.ctx.currentTime+.08;TP.step=0;tpTick();TP.timer=setInterval(tpTick,250);tpPaint()}
@@ -792,7 +826,7 @@ function tpSheet(){document.querySelectorAll(".tpsheet").forEach(x=>x.remove());
   el("div",{class:"tpl"},L("पहला तार","First string")),
   el("div",{class:"tpstr"},[["P","प","पंचम"],["M","म","मध्यम"],["N","नि","निषाद"]].map(([v,a,t])=>el("button",{type:"button",class:TPS.s===v?"sel":"",onclick:()=>{tpSet({s:v});draw()}},el("b",null,a),el("small",null,t)))),
   el("div",{class:"tpl"},L("आवाज़","Volume")),(()=>{const r=el("input",{type:"range",min:"0",max:"100",value:String(Math.round(TPS.v*100)),class:"tpvol","aria-label":L("आवाज़","Volume")});r.oninput=()=>tpSet({v:r.value/100});return r})(),
-  el("p",{class:"tpn"},L("तानपुरा चलते हुए भजन पढ़ते रहें। फ़ोन की स्क्रीन बंद होने पर तानपुरा रुक जाता है।","Keep reading while the tanpura plays. It stops when the phone screen turns off."))));
+  TPR?el("p",{class:"tpn",style:"color:var(--acc);font-weight:700"},L("🪕 मंदिर के असली तानपुरा की रिकॉर्डिंग बज रही है।","🪕 Playing the temple's real tanpura recording.")):null,el("p",{class:"tpn"},L("तानपुरा चलते हुए भजन पढ़ते रहें। फ़ोन की स्क्रीन बंद होने पर तानपुरा रुक जाता है।","Keep reading while the tanpura plays. It stops when the phone screen turns off."))));
  draw();document.body.append(sh)}
 const trPrompt={ro:"Write the same words of this Hindi bhajan in simple Roman (English) letters so that people who cannot read Devanagari can sing it. Do not translate.",
  en:"Translate this Hindi bhajan into simple, faithful English, line by line, so people understand its meaning.",
@@ -841,11 +875,28 @@ const wAS=autoScroll(()=>document.scrollingElement||document.documentElement).at
 const TAALS=["कहरवा","दादरा","रूपक","दीपचंदी","भजनी ठेका","तीनताल","झपताल","एकताल","खेमटा","चाचर"];
 const surOk=b=>Number.isInteger(b&&b.sur)&&b.sur>=0&&b.sur<12;
 const taalOf=b=>b&&typeof b.taal==="string"?b.taal.slice(0,24):"";
-function stLine(b){const hs=surOk(b),tl=taalOf(b);if(!hs&&!tl)return null;const k=hs?TPK[b.sur]:null;
- return el("div",{class:"stl"},hs?el("button",{type:"button",class:"stc",title:L("तानपुरा इसी सुर में करें","Set tanpura to this key"),onclick:e=>{e.stopPropagation();tpSet({k:b.sur});alertBox(L("तानपुरा अब इस सुर में बजेगा: ","Tanpura set to: ")+k[0]+" ("+k[1]+")")}},"🎵 ",L("सुर: ","Key: "),el("b",null,k[0]),el("small",null," "+k[1])):null,tl?el("span",{class:"stc"},"🥁 ",L("ताल: ","Taal: "),el("b",null,tl)):null)}
-function stEdit(b){const sv=el("select",{class:"dinp"},el("option",{value:""},L("— पता नहीं —","— not known —")),...TPK.map((k,i)=>el("option",{value:String(i),selected:surOk(b)&&b.sur===i?"":null},k[0]+" — "+k[1]))),
- tv=el("select",{class:"dinp"},el("option",{value:""},L("— पता नहीं —","— not known —")),...TAALS.map(t=>el("option",{value:t,selected:taalOf(b)===t?"":null},t)));
- return {el:el("div",{class:"stedit"},el("div",null,el("label",null,"🎵 ",L("सुर (सा किस काड़ी पर)","Key (Sa)")),sv),el("div",null,el("label",null,"🥁 ",L("ताल","Taal")),tv)),val:()=>({sur:sv.value===""?null:+sv.value,taal:tv.value||null})}}
+const RAAGS=["यमन","भैरवी","काफ़ी","खमाज","भूपाली","दुर्गा","बिलावल","पीलू","देस","बागेश्री","मालकौंस","भीमपलासी","आसावरी","तिलक कामोद","पहाड़ी","शिवरंजनी","मांड","सारंग","केदार","भैरव","कलावती","जोगिया"];
+const raagOf=b=>b&&typeof b.raag==="string"?b.raag.slice(0,24):"";
+// हर भजन पर तीन छोटे डिब्बे: सुर · ताल · राग (खाली हो तो "—"); भजन का मालिक/आयोजक वहीं से लिख सकते हैं
+function stLine(b,ed){const hs=surOk(b),tl=taalOf(b),rg=raagOf(b),k=hs?TPK[b.sur]:null,em=L("—","—");
+ const box=(ic,lb,v,on)=>el(on?"button":"div",{class:"stc"+(v?"":" emp"),...(on?{type:"button",onclick:on}:{})},el("small",null,ic+" "+lb),el("b",null,v||em));
+ return el("div",{class:"stl"},
+  box("🎵",L("सुर","Key"),hs?k[0]+" · "+k[1]:"",hs?e=>{e.stopPropagation();tpSet({k:b.sur});alertBox(L("तानपुरा अब इस सुर में बजेगा: ","Tanpura set to: ")+k[0]+" ("+k[1]+")")}:null),
+  box("🥁",L("ताल","Taal"),tl,null),box("🎼",L("राग","Raag"),rg,null),
+  ed?el("button",{type:"button",class:"stedb",onclick:e=>{e.stopPropagation();stSheet(b,ed)}},hs||tl||rg?L("✎ बदलें","✎ Change"):L("✎ लिखें","✎ Add")):null)}
+function stFields(b){const opt=(v,t,sel)=>el("option",{value:v,selected:sel?"":null},t),nk=L("— पता नहीं —","— not known —");
+ const sv=el("select",{class:"dinp"},opt("",nk),...TPK.map((k,i)=>opt(String(i),k[0]+" — "+k[1],surOk(b)&&b.sur===i))),
+ tv=el("select",{class:"dinp"},opt("",nk),...TAALS.map(t=>opt(t,t,taalOf(b)===t))),
+ rv=el("select",{class:"dinp"},opt("",nk),...RAAGS.map(t=>opt(t,t,raagOf(b)===t)),...(raagOf(b)&&!RAAGS.includes(raagOf(b))?[opt(raagOf(b),raagOf(b),true)]:[]));
+ return {el:el("div",{class:"stedit"},el("div",null,el("label",null,"🎵 ",L("सुर (सा किस काड़ी पर)","Key (Sa)")),sv),el("div",null,el("label",null,"🥁 ",L("ताल","Taal")),tv),el("div",null,el("label",null,"🎼 ",L("राग","Raag")),rv)),
+  val:()=>({sur:sv.value===""?null:+sv.value,taal:tv.value||null,raag:rv.value||null})}}
+const stEdit=stFields;
+function stSheet(b,done){document.querySelectorAll(".tpsheet").forEach(x=>x.remove());const f=stFields(b),msg=el("p",{class:"sample",role:"status"});
+ const sh=el("div",{class:"tpsheet",onclick:e=>{if(e.target===sh)sh.remove()}},el("div",{class:"tpbox",role:"dialog","aria-label":L("सुर, ताल, राग","Key, taal, raag")},
+  el("div",{class:"tph"},el("b",null,"🎵 ",L("सुर · ताल · राग","Key · Taal · Raag")),el("button",{class:"tpx",type:"button","aria-label":L("बंद करें","Close"),onclick:()=>sh.remove()},"✕")),
+  el("p",{class:"sample",style:"margin:0 2px 6px"},b.title),f.el,msg,
+  el("button",{class:"tpgo",type:"button",onclick:async e=>{e.target.disabled=true;try{await save("bhajans",b.id,{...strip(b),...f.val()});sh.remove();alertBox(L("✓ सेव हो गया","✓ Saved"));done&&done()}catch(x){e.target.disabled=false;msg.textContent=L("सेव नहीं हुआ — इंटरनेट देखें, फिर दोबारा दबाएँ।","Not saved — check the internet and try again.")}}},L("सेव करें","Save"))));
+ document.body.append(sh)}
 // ── नाम जप और 108 हनुमान चालीसा पाठ ──
 const HC={k:"hc2027",d:"2027-01-01",t:"108 हनुमान चालीसा पाठ",te:"108 Hanuman Chalisa recitations"};
 const HSL=[["मनोजवं मारुततुल्यवेगं जितेन्द्रियं बुद्धिमतां वरिष्ठम्।\nवातात्मजं वानरयूथमुख्यं श्रीरामदूतं शरणं प्रपद्ये॥","मन जैसे वेगवान, बुद्धिमानों में श्रेष्ठ, श्रीराम के दूत हनुमान जी की मैं शरण लेता हूँ।"],
@@ -1154,7 +1205,7 @@ const pages={
   q.oninput=fill;drawChips();fill();return [nityaCard(),h,q,chips,box]},
  bhajan(){const b=byId(bhajans,view.id);if(!b)return [el("p",{class:"note"},"यह भजन उपलब्ध नहीं है।")];const m=byId(members,b.memberId),c=cat(b.cat);
   const title=el("div",{class:"ttl"},b.title),lyr=el("div",{class:"lyr"}),msg=el("div",{role:"status"});let cur=b.text;paintLyr(lyr,cur,c.c,false,b.title);
-  const body=el("div",{class:"card"},el("div",{class:"center"},el("span",{class:"badge",style:"background:"+c.c},c.n+L(" · भजन क्र. "," · Bhajan no. ")+b.no)),title,stLine(b)||(canManage(m)?el("div",{class:"stl"},el("button",{class:"hlink",onclick:()=>go("bhajan",{id:b.id,edit:1})},L("+ इस भजन का सुर और ताल लिखें","+ Add key and taal for this bhajan"))):null),lyr);pinch(body);
+  const body=el("div",{class:"card"},el("div",{class:"center"},el("span",{class:"badge",style:"background:"+c.c},c.n+L(" · भजन क्र. "," · Bhajan no. ")+b.no)),title,stLine(b,canManage(m)&&!b.nitya?()=>render(true):null),lyr);pinch(body);
   const size=d=>setFs(fs+d);
   const seg=el("div",{class:"rdrow"});
   const sub=el("div",{class:"seg",role:"group","aria-label":"English"});
@@ -1206,6 +1257,7 @@ const pages={
    el("div",{class:"cgrid"},CATS.filter(c=>!c.f).map(c=>{const fi=el("input",{type:"file",accept:"image/*",hidden:""});fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(!f)return;try{const cv=await cropper(f,{aspect:3/4,max:600,title:c.n+L(" — तस्वीर ठीक करें"," — adjust picture")});if(!cv)return;await db.doc("config/deity_"+c.k).set({img:cv.toDataURL("image/jpeg",.8),at:Date.now()});alertBox(c.n+" की तस्वीर लग गई ✓")}catch(e){alertBox("तस्वीर सेव नहीं हुई।")}};
     return el("div",null,el("button",{class:"cat"+(dimg[c.k]?" pic":""),style:dstyle(c),onclick:()=>fi.click()},el("i",{"aria-hidden":"true"},c.g),c.s,el("small",null,dimg[c.k]?"✓ बदलें":"तस्वीर लगाएँ")),fi,dimg[c.k]?el("button",{class:"btn o sm",style:"width:100%;margin-top:4px",onclick:async()=>{await db.doc("config/deity_"+c.k).delete();alertBox("तस्वीर हटा दी।")}},"हटाएँ"):"")}))),
    admin&&el("div",{class:"card"},el("h3",{style:"margin-top:0"},"आयोजक के लिए"),el("p",null,"मंदिर का अपना बैनर लगाएँ — ऊपर की तस्वीर बदल जाएगी।"),el("button",{class:"btn o",onclick:()=>bf.click()},...ico("gal","बैनर बदलें")),bf,el("button",{class:"btn o",onclick:()=>lf.click()},...ico("gal","लोगो लगाएँ")),lf),
+   admin&&tpAdminCard(),
    hsCard(),
    adminCard(),el("div",{class:"center",style:"margin-top:14px"},logoutBtn())]}
 };
@@ -1302,6 +1354,7 @@ let subsOn=false;function startSubs(){if(subsOn||!db)return;subsOn=true;{const s
    SCH={days:Array.isArray(d.days)?d.days.filter(n=>Number.isInteger(n)&&n>=0&&n<7):[0,2],off:ds(d.off),extra:ds(d.extra),info:inf,def:ob(d.def)};render()},()=>{});
   db.doc("config/banner").onSnapshot(x=>{if(x.exists)setBanner(x.data().img)},()=>{});
   CATS.filter(c=>!c.f).forEach(c=>db.doc("config/deity_"+c.k).onSnapshot(x=>{const i=x.exists?x.data().img:"";if(i&&/^data:image\/jpeg;base64,/.test(i))dimg[c.k]=i;else delete dimg[c.k];render()},()=>{}));
+  db.doc("config/tanpura").onSnapshot(x=>{const d=x.exists?x.data():null;TPR=d&&typeof d.a==="string"&&d.a.length>2e4&&Number.isInteger(d.k)&&d.k>=0&&d.k<12&&d.sr>=8000&&d.sr<=48000?{a:d.a,sr:d.sr,k:d.k,at:d.at||0}:null;if(view.p==="invite")render(true)},()=>{});
   db.doc("config/logo").onSnapshot(x=>{if(x.exists)setLogo(x.data().img)},()=>{});}}
 (()=>{
  if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
