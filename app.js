@@ -55,7 +55,7 @@ async function saveFolders(m,f){if(db)await db.doc("members/"+m.id).update({fold
 async function newFolder(m){const n=(prompt(L("नए फ़ोल्डर का नाम लिखें (जैसे: आरती, गुरु भजन, नवरात्रि)","Name of the new folder"))||"").trim().slice(0,30);if(!n)return null;
  const old=Array.isArray(m.folders)?m.folders:[];if(old.some(f=>f.n===n)||CATS.some(c=>c.n===n||c.s===n)){alertBox(L("इस नाम का फ़ोल्डर पहले से है।","A folder with this name already exists."));return null}
  const k="u_"+Math.random().toString(36).slice(2,10);try{await saveFolders(m,[...old,{k,n}]);return k}catch(e){alertBox(L("फ़ोल्डर नहीं बन पाया। फिर कोशिश करें।","Could not create the folder."));return null}}
-const APPV="100";
+const APPV="101";
 const NCAT={k:"nitya",n:"नित्य स्तुति",s:"नित्य स्तुति",c:"#8e1b2a",g:"ॐ"};
 let NIT=[];// नित्य स्तुति texts load in the background after the app opens (they are large)
 const useNit=()=>{if(!NIT.length&&window.NITYA){NIT=window.NITYA.map(b=>({...b,cat:"nitya",nitya:1}));render(true);const r=document.querySelector(".reader");r&&r._lv&&r._lv()}};
@@ -766,17 +766,19 @@ const TP={on:false,ctx:null,g:null,key:"",bufs:null,cache:{},timer:0,next:0,step
 const tpPaint=()=>tpBtns.forEach(b=>{if(!b.isConnected)tpBtns.delete(b);else{b.classList.toggle("on",TP.on);b.title=TP.on?L("तानपुरा चल रहा है — ","Tanpura on — ")+TPK[TPS.k][0]:L("तानपुरा","Tanpura")}});
 function tpSet(o){Object.assign(TPS,o);try{localStorage.setItem("ehmccTp",JSON.stringify(TPS))}catch(e){}if(TP.g)TP.g.gain.setTargetAtTime(TPS.v*.55,TP.ctx.currentTime,.05);tpPaint()}
 const tpFreqs=()=>{const sa=130.81*Math.pow(2,TPS.k/12);return [sa*{P:.75,M:2/3,N:15/16}[TPS.s],sa,sa,sa/2]};
-function tpPluck(ctx,f){const sr=22050,dur=6.5,n=Math.round(sr*dur),buf=ctx.createBuffer(1,n,sr),d=buf.getChannelData(0),H=Math.min(40,Math.floor(5200/f));
- for(let h=1;h<=H;h++){const fh=f*h*(1+0.00012*h);if(fh>sr/2.3)break;const A=(h===1?.7:1)/Math.pow(h,.8),tau=3.6-1.8*h/H,rise=.012+.22*Math.pow(h/H,1.3),w=2*Math.PI*fh/sr,mw=2*Math.PI*(.18+.07*h)/sr;
-  const k1=Math.exp(-1/(sr*tau)),k2=Math.exp(-1/(sr*rise)),cw=Math.cos(w),sw=Math.sin(w),cm=Math.cos(mw),sm=Math.sin(mw);let e1=A,e2=1,ps=Math.sin(h*1.7),pc=Math.cos(h*1.7),ms=Math.sin(h*2.3),mc=Math.cos(h*2.3);
-  for(let i=0;i<n;i++){d[i]+=e1*(1-e2)*(1+.35*ms)*ps;e1*=k1;e2*=k2;const a=ps*cw+pc*sw;pc=pc*cw-ps*sw;ps=a;const b2=ms*cm+mc*sm;mc=mc*cm-ms*sm;ms=b2}}
- let m=0;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));const k=.9/(m||1),fo=sr*.6;for(let i=0;i<n;i++){d[i]*=k;if(i>n-fo)d[i]*=(n-i)/fo}return buf}
-const TPT=[1.15,1.15,1.15,1.4];
+// एक तार की आवाज़: सुर बिलकुल शुद्ध (हर हार्मोनिक ठीक गुणा), जवारी की मीठी गूँज धीरे-धीरे ऊपर से नीचे सरकती है
+function tpPluck(ctx,f){const sr=32000,dur=7,n=Math.round(sr*dur),buf=ctx.createBuffer(1,n,sr),d=buf.getChannelData(0),H=Math.max(1,Math.floor(7000/f)),blk=64,nb=Math.ceil(n/blk)+1,env=new Float32Array(nb);
+ for(let h=1;h<=H;h++){const fh=f*h,w=2*Math.PI*fh/sr,cw=Math.cos(w),sw=Math.sin(w),base=(h===1?.8:1)/Math.pow(h,.85),tau=5.2/(1+.045*h);
+  for(let j=0;j<nb;j++){const t=j*blk/sr,fc=1700*Math.exp(-t/1.5)+520,lg=Math.log2(fh/fc),jw=(1-Math.exp(-t/.09))*2.4*Math.exp(-lg*lg/.2178);env[j]=base*Math.exp(-t/tau)*(1+jw)*(1-Math.exp(-t/.004))}
+  let ps=Math.sin(h*.9),pc=Math.cos(h*.9);
+  for(let i=0;i<n;i++){const x=i/blk,j=x|0;d[i]+=(env[j]+(env[j+1]-env[j])*(x-j))*ps;const q=ps*cw+pc*sw;pc=pc*cw-ps*sw;ps=q;if((i&1023)===0){const r=1/Math.hypot(ps,pc);ps*=r;pc*=r}}}
+ let m=0;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));const k=.9/(m||1),fo=Math.round(sr*.8);for(let i=0;i<n;i++){d[i]*=k;if(i>n-fo)d[i]*=(n-i)/fo}return buf}
+const TPT=[1.3,1.3,1.3,2.0],TPG=[.30,.32,.32,.40];
 function tpTick(){if(!TP.on)return;const key=TPS.k+TPS.s;if(TP.key!==key){TP.bufs=tpFreqs().map(f=>{const id=f.toFixed(2);return TP.cache[id]||(TP.cache[id]=tpPluck(TP.ctx,f))});TP.key=key}
- const c=TP.ctx;while(TP.next<c.currentTime+1.3){const i=TP.step%4,src=c.createBufferSource(),g=c.createGain();src.buffer=TP.bufs[i];g.gain.value=i===3?.42:.34;src.connect(g);g.connect(TP.g);src.start(Math.max(TP.next,c.currentTime));TP.next+=TPT[i];TP.step++}}
+ const c=TP.ctx;while(TP.next<c.currentTime+1.3){const i=TP.step%4,src=c.createBufferSource(),g=c.createGain();src.buffer=TP.bufs[i];g.gain.value=TPG[i]*(.92+Math.random()*.12);src.connect(g);g.connect(TP.g);src.start(Math.max(TP.next,c.currentTime));TP.next+=TPT[i]*(.97+Math.random()*.06);TP.step++}}
 async function tpToggle(){if(TP.on){TP.on=false;clearInterval(TP.timer);TP.g.gain.setTargetAtTime(0,TP.ctx.currentTime,.2);tpPaint();return}
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return alertBox(L("इस फ़ोन में तानपुरा नहीं चल सकता।","Tanpura cannot play on this phone."));
- if(!TP.ctx){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}TP.ctx=new AC();const cp=TP.ctx.createDynamicsCompressor();TP.g=TP.ctx.createGain();TP.g.connect(cp);cp.connect(TP.ctx.destination)}
+ if(!TP.ctx){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}TP.ctx=new AC();const x=TP.ctx,cp=x.createDynamicsCompressor(),lp=x.createBiquadFilter(),cv=x.createConvolver(),wet=x.createGain(),rl=Math.round(x.sampleRate*2.4),ir=x.createBuffer(2,rl,x.sampleRate);for(let ch=0;ch<2;ch++){const q=ir.getChannelData(ch);for(let i=0;i<rl;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/rl,3.2)}cv.buffer=ir;wet.gain.value=.22;lp.type="lowpass";lp.frequency.value=6500;cp.threshold.value=-14;cp.ratio.value=2.5;TP.g=x.createGain();TP.g.connect(lp);lp.connect(cp);lp.connect(cv);cv.connect(wet);wet.connect(cp);cp.connect(x.destination)}
  try{await TP.ctx.resume()}catch(e){}TP.g.gain.cancelScheduledValues(0);TP.g.gain.setValueAtTime(TPS.v*.55,TP.ctx.currentTime);TP.on=true;TP.next=TP.ctx.currentTime+.08;TP.step=0;tpTick();TP.timer=setInterval(tpTick,250);tpPaint()}
 const TPIC='<circle cx="12" cy="1.6" r=".9" fill="currentColor" stroke="none"/><path d="M10.9 2.6h2.2l.5 11h-3.2z" fill="currentColor" fill-opacity=".15" stroke-width="1.1"/><path d="M10.9 4H9M10.9 6.6H9M13.2 5.3h1.9M13.3 7.9h1.9" stroke-width="1.3"/><path d="M10.4 13.4C7.4 14 5.8 15.9 5.8 18.1c0 2.7 2.8 4.5 6.2 4.5s6.2-1.8 6.2-4.5c0-2.2-1.6-4.1-4.6-4.7z" fill="currentColor" fill-opacity=".15" stroke-width="1.2"/><path d="M11.5 3.4v16.4M12.5 3.4v16.4" stroke-width=".55"/><path d="M10 20h4" stroke-width="1.4"/>',
 LGIC='<path d="M3.2 2.6h9.6a1.6 1.6 0 0 1 1.6 1.6v6.4a1.6 1.6 0 0 1-1.6 1.6H8l-3 2.6v-2.6H3.2a1.6 1.6 0 0 1-1.6-1.6V4.2a1.6 1.6 0 0 1 1.6-1.6z" fill="currentColor" stroke="none"/><text x="8" y="10.4" text-anchor="middle" font-size="7.4" font-weight="800" fill="#fff" stroke="none" font-family="Noto Sans Devanagari,Hind,sans-serif">अ</text><path d="M11.2 9.4h9.6a1.6 1.6 0 0 1 1.6 1.6v6.4a1.6 1.6 0 0 1-1.6 1.6H19v2.6l-3-2.6h-4.8a1.6 1.6 0 0 1-1.6-1.6V11a1.6 1.6 0 0 1 1.6-1.6z" fill="var(--card,#fff)" stroke-width="1.4"/><text x="16" y="17.2" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none" font-family="sans-serif">A</text>';
